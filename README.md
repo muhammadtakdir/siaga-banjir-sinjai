@@ -62,7 +62,7 @@ Aplikasi dibangun ringkas dengan stack standar: **Python + Flask + Gunicorn (`gt
 - **Proxy dan IP Spoofing:** `X-Forwarded-For` hanya dipercaya saat koneksi berasal dari loopback proxy lokal (`127.0.0.1` / `::1`) dengan membaca entri paling kanan dan memvalidasinya melalui modul `ipaddress`.
 - **Validasi Keamanan Foto Upload:** Verifikasi *magic bytes*, pemindaian signature polyglot/skrip HTML/PHP/SVG, pengecekan akhir chunk `IEND` PNG, batas maksimum piksel (`16 MP`) + penguncian pemrosesan gambar tunggal untuk mencegah lonjakan memori (*OOM DoS*), penolakan animasi/gambar polos sintetis, serta *re-encoding* melalui Pillow untuk menghapus seluruh metadata EXIF/GPS.
 - **Sanitasi Input dan Ekspor CSV:** Pembersihan karakter kontrol Unicode/BiDi, batas ukuran payload non-upload (32 KB), filter anti-iklan/phishing pada laporan dan komentar, serta pencegahan *CSV formula injection* pada file ekspor.
-- **Header Keamanan HTTP:** `Content-Security-Policy` ketat (termasuk kebijakan `default-src 'none'` khusus direktori `/uploads/`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, dan `Permissions-Policy`.
+- **Header Keamanan HTTP:** `Content-Security-Policy` ketat (termasuk kebijakan `default-src 'none'` khusus direktori `/uploads/`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` pada halaman publik (`same-origin` di panel admin), dan `Permissions-Policy`.
 
 ## Struktur Direktori
 

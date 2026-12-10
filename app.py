@@ -1600,12 +1600,15 @@ _UPLOAD_CSP_POLICY = (
 
 @app.after_request
 def add_headers_and_compress(response):
+    path = request.path
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if path == "/admin" or path.startswith("/api/admin/"):
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+    else:
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
 
-    path = request.path
     if path.startswith("/uploads/"):
         response.headers["Content-Security-Policy"] = _UPLOAD_CSP_POLICY
     else:
