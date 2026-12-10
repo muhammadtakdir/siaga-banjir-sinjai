@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Admin — Siaga Banjir Sinjai</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #f2f5f7; line-height: 1.45; }
+  header { background: #0b3d66; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .hdr-row { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .sub { font-size: 12px; opacity: .88; }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; }
+  .hdr-link, .hdr-btn { background: rgba(255,255,255,.16); color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.28); border-radius: 6px; padding: 6px 11px; font-size: 13px; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; }
+  main { max-width: 860px; margin: 0 auto; padding: 12px 12px 48px; }
+  .card { background: #fff; border: 1px solid #dbe3e8; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; }
+  .muted { color: #5a6b7a; font-size: 13px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  input[type=text], input[type=password], select { width: 100%; padding: 10px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 15px; background: #fff; }
+  button { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; cursor: pointer; min-height: 40px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab-btn { background: #fff; color: #0b3d66; border: 1px solid #b9c6cf; font-weight: 600; flex: 1; }
+  .tab-btn.active { background: #0b3d66; color: #fff; border-color: #0b3d66; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .f-chip { background: #fff; color: #1c2733; border: 1px solid #c8d3da; border-radius: 20px; padding: 6px 12px; font-size: 13px; min-height: 36px; }
+  .f-chip.active { background: #0b3d66; color: #fff; border-color: #0b3d66; font-weight: 700; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; color: #fff; }
+  .b-belum { background: #546e7a; }
+  .b-verif { background: #2e7d32; }
+  .b-surut { background: #0277bd; }
+  .b-tolak { background: #c62828; }
+  .b-stale { background: #b26a00; }
+  .b-new { background: #d32f2f; }
+  .card.is-new { border-left: 4px solid #d32f2f; background: #fffafa; }
+  .new-banner { display: none; background: #fff3e0; border: 1px solid #ef6c00; color: #8d3f00; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+  .new-banner.show { display: flex; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn-sm { min-height: 36px; padding: 6px 11px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; color: #fff; background: #0b3d66; border: none; cursor: pointer; }
+  .btn-csv { background: #2e7d32; }
+  .btn-sec { background: #546e7a; }
+  .b-cat-banjir { background: #1565c0; }
+  .b-cat-pohon_tumbang { background: #6d4c41; }
+  .b-cat-longsor { background: #b26a00; }
+  .b-cat-jembatan_putus { background: #ad1457; }
+  .rep-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .rep-title { font-weight: 700; font-size: 15px; }
+  .rep-meta { font-size: 13px; color: #5a6b7a; margin-top: 3px; }
+  .rep-meta a { color: #0b3d66; }
+  .rep-photo { margin-top: 8px; }
+  .rep-photo img { max-width: 100%; max-height: 280px; border-radius: 8px; border: 1px solid #dbe3e8; display: block; }
+  .verify-info { margin-top: 8px; padding: 6px 9px; background: #eef7ee; border-left: 3px solid #2e7d32; border-radius: 4px; font-size: 13px; color: #1b5e20; }
+  .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+  .btn-verif { background: #2e7d32; }
+  .btn-surut { background: #0277bd; }
+  .btn-tolak { background: #ef6c00; }
+  .btn-hapus { background: #c62828; }
+  .cmt-list { margin-top: 10px; padding: 8px 10px; background: #f8fafb; border: 1px solid #e4e9ed; border-radius: 8px; }
+  .cmt-row { border-top: 1px solid #e4e9ed; padding: 6px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 13px; }
+  .cmt-row:first-child { border-top: none; }
+  .cmt-del { background: #c62828; padding: 4px 10px; font-size: 12px; min-height: 30px; flex: none; }
+  .user-row { border-top: 1px solid #e4e9ed; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .user-row:first-of-type { border-top: none; }
+  .msg { margin-top: 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-row">
+    <div>
+      <h1>🛡️ Panel Admin Siaga Banjir</h1>
+      <div class="sub" id="hdr-sub">{% if admin %}{{ admin.name }} ({{ admin.role }}){% else %}Login Petugas / Verifikator{% endif %}</div>
+    </div>
+    <div class="hdr-actions">
+      <a class="hdr-link" href="/">Peta Publik</a>
+      <button type="button" class="hdr-btn" id="logout-btn" style="display:{% if admin %}inline-flex{% else %}none{% endif %}">Keluar</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="login-view" class="card" style="display:{% if admin %}none{% else %}block{% endif %}; max-width:440px; margin:20px auto;">
+    <h2>Masuk Panel Admin</h2>
+    <p class="muted">Khusus admin/verifikator terdaftar. Untuk kembali ke peta warga, tekan Peta Publik di kanan atas.</p>
+    <form id="login-form">
+      <label for="l-user">Username</label>
+      <input type="text" id="l-user" name="username" autocomplete="username" required>
+      <label for="l-pass">Password</label>
+      <input type="password" id="l-pass" name="password" autocomplete="current-password" required>
+      <button type="submit" id="login-btn" style="width:100%; margin-top:14px;">Masuk</button>
+      <div id="login-msg" class="msg"></div>
+    </form>
+  </div>
+
+  <div id="app-view" style="display:{% if admin %}block{% else %}none{% endif %};">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="reports">Laporan Warga</button>
+      <button type="button" class="tab-btn" data-tab="account">Akun &amp; Keamanan</button>
+    </div>
+
+    <section id="tab-reports">
+      <div style="margin-bottom:10px;">
+        <select id="cat-filter" aria-label="Filter jenis laporan">
+          <option value="all">Semua Jenis Kejadian</option>
+          {% for key, label in categories.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filters" id="filter-bar"></div>
+      <div id="new-banner" class="new-banner">
+        <span id="new-banner-text">🔔 Ada laporan baru masuk!</span>
+        <button type="button" id="mark-seen-btn" class="btn-sm" style="background:#ef6c00;">Tandai Sudah Dibaca</button>
+      </div>
+      <div class="toolbar">
+        <div>
+          <span class="muted" id="rep-summary">Memuat laporan…</span>
+          <div class="muted" id="last-sync" style="font-size:12px;">Auto-refresh tiap 30 detik</div>
+        </div>
+        <div class="toolbar-btns">
+          <a id="csv-verif-link" class="btn-sm btn-csv" href="/api/admin/reports.csv?status=terverifikasi">⬇ CSV Terverifikasi</a>
+          <a id="csv-filter-link" class="btn-sm btn-sec" href="/api/admin/reports.csv">⬇ CSV Filter Ini</a>
+          <button type="button" id="sound-toggle" class="btn-sm btn-sec">🔕 Suara: Mati</button>
+          <button type="button" id="reload-btn" class="btn-sm">↻ Muat Ulang</button>
+        </div>
+      </div>
+      <div id="admin-report-list"></div>
+    </section>
+
+    <section id="tab-account" style="display:none;">
+      <div class="card">
+        <h2>Ubah Password Saya</h2>
+        <form id="pw-form">
+          <label for="pw-cur">Password Saat Ini</label>
+          <input type="password" id="pw-cur" required>
+          <label for="pw-new">Password Baru (min. 8 karakter)</label>
+          <input type="password" id="pw-new" minlength="8" required>
+          <button type="submit" style="margin-top:12px;">Simpan Password</button>
+          <div id="pw-msg" class="msg"></div>
+        </form>
+      </div>
+
+      <div id="users-section" style="display:{% if admin and admin.role == 'superadmin' %}block{% else %}none{% endif %};">
+        <div class="card">
+          <h2>Daftar Admin &amp; Verifikator</h2>
+          <div id="users-list" class="muted">Memuat…</div>
+        </div>
+        <div class="card">
+          <h2>Tambah Verifikator / Admin Baru</h2>
+          <form id="add-user-form">
+            <label for="u-username">Username (huruf kecil, angka, _)</label>
+            <input type="text" id="u-username" pattern="[a-z0-9_]{3,32}" required>
+            <label for="u-name">Nama Lengkap / Jabatan</label>
+            <input type="text" id="u-name" maxlength="60" required>
+            <label for="u-role">Peran</label>
+            <select id="u-role">
+              <option value="verifikator">Verifikator</option>
+              <option value="superadmin">Superadmin</option>
+            </select>
+            <label for="u-pass">Password Awal (min. 8 karakter)</label>
+            <input type="password" id="u-pass" minlength="8" required>
+            <button type="submit" style="margin-top:12px;">Buat Akun</button>
+            <div id="add-user-msg" class="msg"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+let CSRF_TOKEN = {{ csrf_token | tojson }};
+let CURRENT_ADMIN = {{ admin | tojson }};
+let currentFilter = "all";
+let currentCategory = "all";
+const BASE_TITLE = document.title;
+const SEEN_KEY = "sb_admin_last_seen_id";
+const SOUND_KEY = "sb_admin_sound_enabled";
+let soundEnabled = localStorage.getItem(SOUND_KEY) === "1";
+let lastSeenId = null;
+try {
+  const savedSeen = localStorage.getItem(SEEN_KEY);
+  if (savedSeen !== null && /^\d+$/.test(savedSeen)) lastSeenId = Number(savedSeen);
+} catch (_) {}
+let prevNewCount = 0;
+let latestMaxId = 0;
+let pollTimer = null;
+
+function playNotifyBeep() {
+  if (!soundEnabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.25);
+  } catch (_) {}
+}
+
+function updateSoundBtn() {
+  const btn = document.getElementById("sound-toggle");
+  if (!btn) return;
+  btn.textContent = soundEnabled ? "🔔 Suara: Aktif" : "🔕 Suara: Mati";
+  btn.style.background = soundEnabled ? "#0b3d66" : "#546e7a";
+}
+updateSoundBtn();
+
+function updateCsvLinks() {
+  const verif = document.getElementById("csv-verif-link");
+  const flt = document.getElementById("csv-filter-link");
+  if (verif) verif.href = "/api/admin/reports.csv?status=terverifikasi&category=" + encodeURIComponent(currentCategory);
+  if (flt) flt.href = "/api/admin/reports.csv?status=" + encodeURIComponent(currentFilter) + "&category=" + encodeURIComponent(currentCategory);
+}
+
+function fmtWita(iso) {
+  return new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Makassar" }) + " WITA";
+}
+
+function statusMeta(st, cat) {
+  if (st === "terverifikasi") return { cls: "b-verif", label: "✓ Terverifikasi" };
+  if (st === "surut") return { cls: "b-surut", label: cat === "banjir" ? "Sudah Surut" : "Sudah Ditangani" };
+  if (st === "ditolak") return { cls: "b-tolak", label: "Ditolak" };
+  return { cls: "b-belum", label: "Belum Terverifikasi" };
+}
+
+async function refreshCsrfToken() {
+  try {
+    const r = await fetch("/api/csrf", { cache: "no-store" });
+    if (r.ok) {
+      const j = await r.json().catch(() => ({}));
+      if (j.csrf_token) CSRF_TOKEN = j.csrf_token;
+    }
+  } catch (_) {}
+}
+
+async function apiFetch(url, opts = {}, _retried = false) {
+  const headers = Object.assign({}, opts.headers || {}, { "X-CSRF-Token": CSRF_TOKEN });
+  if (opts.body && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+  const res = await fetch(url, Object.assign({}, opts, { headers }));
+  if (res.status === 403 && !_retried) {
+    await refreshCsrfToken();
+    return apiFetch(url, opts, true);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && url !== "/api/admin/login") {
+    showLogin();
+  }
+  if (!res.ok) throw new Error(data.error || "Permintaan gagal.");
+  return data;
+}
+
+function showLogin() {
+  CURRENT_ADMIN = null;
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  document.title = BASE_TITLE;
+  document.getElementById("login-view").style.display = "block";
+  document.getElementById("app-view").style.display = "none";
+  document.getElementById("logout-btn").style.display = "none";
+  document.getElementById("hdr-sub").textContent = "Login Petugas / Verifikator";
+}
+
+function showApp(admin) {
+  CURRENT_ADMIN = admin;
+  document.getElementById("login-view").style.display = "none";
+  document.getElementById("app-view").style.display = "block";
+  document.getElementById("logout-btn").style.display = "inline-flex";
+  document.getElementById("hdr-sub").textContent = admin.name + " (" + admin.role + ")";
+  document.getElementById("users-section").style.display = admin.role === "superadmin" ? "block" : "none";
+  loadAdminReports(false);
+  if (admin.role === "superadmin") loadUsers();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (CURRENT_ADMIN && !document.hidden && document.getElementById("tab-reports").style.display !== "none") {
+      loadAdminReports(true);
+    }
+  }, 30000);
+}
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    document.getElementById("tab-reports").style.display = tab === "reports" ? "block" : "none";
+    document.getElementById("tab-account").style.display = tab === "account" ? "block" : "none";
+    if (tab === "account" && CURRENT_ADMIN && CURRENT_ADMIN.role === "superadmin") {
+      loadUsers();
+    }
+  });
+});
+
+// Login & Logout
+document.getElementById("login-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = document.getElementById("login-msg");
+  const btn = document.getElementById("login-btn");
+  btn.disabled = true; msg.textContent = "Memeriksa…"; msg.style.color = "#5a6b7a";
+  try {
+    const data = await apiFetch("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username: document.getElementById("l-user").value,
+        password: document.getElementById("l-pass").value,
+      }),
+    });
+    CSRF_TOKEN = data.csrf_token;
+    document.getElementById("l-pass").value = "";
+    msg.textContent = "";
+    showApp(data.admin);
+  } catch (err) {
+    msg.textContent = err.message; msg.style.color = "#c62828";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("logout-btn").addEventListener("click", async () => {
+  try {
+    const data = await apiFetch("/api/admin/logout", { method: "POST", body: "{}" });
+    CSRF_TOKEN = data.csrf_token;
+  } catch (_) {}
+  showLogin();
+});
+
+// Filter bar
+const FILTERS = [
+  { key: "all", label: "Semua" },
+  { key: "belum terverifikasi", label: "Belum Verifikasi" },
+  { key: "terverifikasi", label: "Terverifikasi" },
+  { key: "surut", label: "Surut" },
+  { key: "ditolak", label: "Ditolak" },
+];
+
+function renderFilterBar(counts) {
+  const bar = document.getElementById("filter-bar");
+  bar.innerHTML = "";
+  FILTERS.forEach(f => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "f-chip" + (currentFilter === f.key ? " active" : "");
+    btn.textContent = f.label + " (" + (counts[f.key] ?? 0) + ")";
+    btn.addEventListener("click", () => {
+      currentFilter = f.key;
+      loadAdminReports();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+async function loadAdminReports(isAutoPoll = false) {
+  const listEl = document.getElementById("admin-report-list");
+  const sumEl = document.getElementById("rep-summary");
+  const syncEl = document.getElementById("last-sync");
+  const banner = document.getElementById("new-banner");
+  const bannerText = document.getElementById("new-banner-text");
+  updateCsvLinks();
+  try {
+    const data = await apiFetch(
+      "/api/admin/reports?status=" + encodeURIComponent(currentFilter)
+      + "&category=" + encodeURIComponent(currentCategory)
+    );
+    renderFilterBar(data.counts || {});
+    const reports = data.reports || [];
+    const maxId = reports.reduce((mx, r) => Math.max(mx, r.id), 0);
+    if (maxId > latestMaxId) latestMaxId = maxId;
+    if (lastSeenId === null) {
+      lastSeenId = latestMaxId;
+      try { localStorage.setItem(SEEN_KEY, String(lastSeenId)); } catch (_) {}
+    }
+
+    const newReports = reports.filter(r => r.id > lastSeenId);
+    const newCount = newReports.length;
+    if (newCount > 0) {
+      document.title = "(" + newCount + " baru) " + BASE_TITLE;
+      bannerText.textContent = "🔔 Ada " + newCount + " laporan baru masuk!";
+      banner.classList.add("show");
+      if (isAutoPoll && newCount > prevNewCount) playNotifyBeep();
+    } else {
+      document.title = BASE_TITLE;
+      banner.classList.remove("show");
+    }
+    prevNewCount = newCount;
+
+    if (syncEl) {
+      syncEl.textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar" }) + " WITA · auto-refresh 30 dtk";
+    }
+
+    // Hindari menimpa kotak input catatan jika petugas sedang mengetik saat auto-refresh
+    if (isAutoPoll && listEl.querySelector("input:focus")) {
+      return;
+    }
+
+    const staleCount = reports.filter(r => r.is_stale || r.is_old_active).length;
+    sumEl.textContent = "Menampilkan " + reports.length + " laporan" + (staleCount ? " (" + staleCount + " sudah lama)" : "");
+    listEl.innerHTML = "";
+    if (!reports.length) {
+      listEl.innerHTML = '<div class="card"><p class="muted" style="margin:0">Tidak ada laporan pada filter ini.</p></div>';
+      return;
+    }
+
+    reports.forEach(rep => {
+      const isNew = rep.id > lastSeenId;
+      const card = document.createElement("div");
+      card.className = "card" + (isNew ? " is-new" : "");
+      const cat = rep.category || "banjir";
+      const st = statusMeta(rep.status, cat);
+
+      const head = document.createElement("div");
+      head.className = "rep-head";
+      const title = document.createElement("div");
+      title.className = "rep-title";
+      const catBadge = document.createElement("span");
+      catBadge.className = "badge b-cat-" + cat;
+      catBadge.textContent = rep.category_label || cat;
+      title.append(catBadge, document.createTextNode(" #" + rep.id + " · " + rep.point_name + " (" + rep.level_label + ")"));
+      const badgeWrap = document.createElement("div");
+      badgeWrap.style.display = "flex"; badgeWrap.style.gap = "4px"; badgeWrap.style.flexWrap = "wrap";
+      if (isNew) {
+        const nb = document.createElement("span");
+        nb.className = "badge b-new";
+        nb.textContent = "BARU";
+        badgeWrap.appendChild(nb);
+      }
+      const badge = document.createElement("span");
+      badge.className = "badge " + st.cls;
+      badge.textContent = st.label;
+      badgeWrap.appendChild(badge);
+      if (rep.is_stale) {
+        const sb = document.createElement("span");
+        sb.className = "badge b-stale";
+        sb.textContent = "⏱ Sudah lama (>" + (rep.stale_threshold_hours || 24) + " jam)";
+        badgeWrap.appendChild(sb);
+      } else if (rep.is_old_active) {
+        const sb = document.createElement("span");
+        sb.className = "badge b-stale";
+        sb.textContent = "⏱ Aktif lama (>" + ((rep.stale_threshold_hours || 24) * 2) + " jam)";
+        badgeWrap.appendChild(sb);
+      }
+      head.append(title, badgeWrap);
+
+      const meta = document.createElement("div");
+      meta.className = "rep-meta";
+      meta.append(document.createTextNode(fmtWita(rep.created_at) + " · Benar: " + (rep.up_count || 0) + " · Salah: " + (rep.down_count || 0) + " · "));
+      const mapLink = document.createElement("a");
+      mapLink.href = "https://www.google.com/maps?q=" + encodeURIComponent(rep.lat + "," + rep.lon);
+      mapLink.target = "_blank";
+      mapLink.rel = "noopener";
+      mapLink.textContent = "Buka Google Maps";
+      meta.appendChild(mapLink);
+      card.append(head, meta);
+
+      if (rep.note) {
+        const p = document.createElement("p");
+        p.style.margin = "8px 0 0";
+        p.textContent = rep.note;
+        card.appendChild(p);
+      }
+      if (rep.photo_url) {
+        const pWrap = document.createElement("div");
+        pWrap.className = "rep-photo";
+        const a = document.createElement("a");
+        a.href = rep.photo_url; a.target = "_blank"; a.rel = "noopener";
+        const img = document.createElement("img");
+        img.src = rep.photo_url; img.alt = "Foto laporan"; img.loading = "lazy";
+        a.appendChild(img);
+        pWrap.appendChild(a);
+        card.appendChild(pWrap);
+      }
+      if (rep.verified_by || rep.verify_note) {
+        const vi = document.createElement("div");
+        vi.className = "verify-info";
+        const parts = [];
+        if (rep.verified_by) parts.push("Oleh: " + rep.verified_by + (rep.verified_at ? " (" + fmtWita(rep.verified_at) + ")" : ""));
+        if (rep.verify_note) parts.push("Catatan: " + rep.verify_note);
+        vi.textContent = parts.join(" — ");
+        card.appendChild(vi);
+      }
+
+      const noteInput = document.createElement("input");
+      noteInput.type = "text";
+      noteInput.maxLength = 200;
+      noteInput.placeholder = "Catatan petugas (opsional, maks 200 karakter)";
+      noteInput.value = rep.verify_note || "";
+      noteInput.style.marginTop = "10px";
+      card.appendChild(noteInput);
+
+      const msgEl = document.createElement("div");
+      msgEl.className = "msg";
+
+      const grid = document.createElement("div");
+      grid.className = "action-grid";
+
+      function makeActionBtn(text, cls, targetStatus) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.textContent = text;
+        b.addEventListener("click", async () => {
+          b.disabled = true; msgEl.textContent = "Menyimpan…"; msgEl.style.color = "#5a6b7a";
+          try {
+            await apiFetch("/api/admin/reports/" + rep.id + "/status", {
+              method: "POST",
+              body: JSON.stringify({ status: targetStatus, verify_note: noteInput.value }),
+            });
+            loadAdminReports();
+          } catch (err) {
+            msgEl.textContent = err.message; msgEl.style.color = "#c62828";
+            b.disabled = false;
+          }
+        });
+        return b;
+      }
+
+      const bDel = document.createElement("button");
+      bDel.type = "button";
+      bDel.className = "btn-hapus";
+      bDel.textContent = "🗑 Hapus Permanen";
+      bDel.addEventListener("click", async () => {
+        if (!confirm("Hapus permanen laporan #" + rep.id + " beserta foto dan komentarnya?")) return;
+        bDel.disabled = true;
+        try {
+          await apiFetch("/api/admin/reports/" + rep.id, { method: "DELETE" });
+          loadAdminReports();
+        } catch (err) {
+          msgEl.textContent = err.message; msgEl.style.color = "#c62828";
+          bDel.disabled = false;
+        }
+      });
+
+      grid.append(
+        makeActionBtn("✓ Verifikasi", "btn-verif", "terverifikasi"),
+        makeActionBtn(cat === "banjir" ? "💧 Tandai Surut" : "✓ Tandai Selesai", "btn-surut", "surut"),
+        makeActionBtn("✕ Tolak", "btn-tolak", "ditolak"),
+        bDel
+      );
+      card.append(grid, msgEl);
+
+      // Komentar warga pada laporan ini
+      const cmts = rep.comments || [];
+      const cBox = document.createElement("div");
+      cBox.className = "cmt-list";
+      const cTitle = document.createElement("div");
+      cTitle.className = "muted";
+      cTitle.style.fontWeight = "700";
+      cTitle.textContent = "Komentar Warga (" + cmts.length + ")";
+      cBox.appendChild(cTitle);
+      if (!cmts.length) {
+        const empty = document.createElement("div");
+        empty.className = "muted";
+        empty.textContent = "Belum ada komentar.";
+        cBox.appendChild(empty);
+      } else {
+        cmts.forEach(c => {
+          const row = document.createElement("div");
+          row.className = "cmt-row";
+          const txt = document.createElement("div");
+          const who = document.createElement("b");
+          who.textContent = c.author_name || "Warga";
+          const bodySpan = document.createElement("div");
+          bodySpan.textContent = c.body;
+          const tsSpan = document.createElement("div");
+          tsSpan.className = "muted";
+          tsSpan.textContent = fmtWita(c.created_at);
+          txt.append(who, bodySpan, tsSpan);
+
+          const cDel = document.createElement("button");
+          cDel.type = "button";
+          cDel.className = "cmt-del";
+          cDel.textContent = "Hapus";
+          cDel.addEventListener("click", async () => {
+            if (!confirm("Hapus komentar ini?")) return;
+            cDel.disabled = true;
+            try {
+              await apiFetch("/api/admin/comments/" + c.id, { method: "DELETE" });
+              loadAdminReports();
+            } catch (err) {
+              alert(err.message);
+              cDel.disabled = false;
+            }
+          });
+          row.append(txt, cDel);
+          cBox.appendChild(row);
+        });
+      }
+      card.appendChild(cBox);
+
+      listEl.appendChild(card);
+    });
+  } catch (err) {
+    sumEl.textContent = err.message;
+  }
+}
+
+document.getElementById("reload-btn").addEventListener("click", () => loadAdminReports(false));
+document.getElementById("cat-filter").addEventListener("change", ev => {
+  currentCategory = ev.target.value || "all";
+  loadAdminReports(false);
+});
+document.getElementById("mark-seen-btn").addEventListener("click", () => {
+  lastSeenId = Math.max(lastSeenId || 0, latestMaxId);
+  try { localStorage.setItem(SEEN_KEY, String(lastSeenId)); } catch (_) {}
+  prevNewCount = 0;
+  loadAdminReports(false);
+});
+document.getElementById("sound-toggle").addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  try { localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0"); } catch (_) {}
+  updateSoundBtn();
+  if (soundEnabled) playNotifyBeep();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && CURRENT_ADMIN && document.getElementById("tab-reports").style.display !== "none") {
+    loadAdminReports(true);
+  }
+});
+
+// Change password
+document.getElementById("pw-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = document.getElementById("pw-msg");
+  msg.textContent = "Menyimpan…"; msg.style.color = "#5a6b7a";
+  try {
+    await apiFetch("/api/admin/change-password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: document.getElementById("pw-cur").value,
+        new_password: document.getElementById("pw-new").value,
+      }),
+    });
+    ev.target.reset();
+    msg.textContent = "Password berhasil diperbarui."; msg.style.color = "#2e7d32";
+  } catch (err) {
+    msg.textContent = err.message; msg.style.color = "#c62828";
+  }
+});
+
+// Superadmin: users management
+async function loadUsers() {
+  const el = document.getElementById("users-list");
+  try {
+    const users = await apiFetch("/api/admin/users");
+    el.innerHTML = "";
+    users.forEach(u => {
+      const row = document.createElement("div");
+      row.className = "user-row";
+      const info = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = u.name + " (@" + u.username + ")";
+      const sub = document.createElement("div");
+      sub.className = "muted";
+      sub.textContent = "Peran: " + u.role + " · Status: " + (u.is_active ? "Aktif" : "Nonaktif");
+      info.append(b, sub);
+
+      const acts = document.createElement("div");
+      acts.style.display = "flex"; acts.style.gap = "6px";
+      const tog = document.createElement("button");
+      tog.type = "button";
+      tog.style.minHeight = "34px"; tog.style.padding = "5px 10px"; tog.style.fontSize = "12px";
+      tog.textContent = u.is_active ? "Nonaktifkan" : "Aktifkan";
+      tog.disabled = CURRENT_ADMIN && u.id === CURRENT_ADMIN.id;
+      tog.addEventListener("click", async () => {
+        try {
+          await apiFetch("/api/admin/users/" + u.id + "/toggle", { method: "POST", body: "{}" });
+          loadUsers();
+        } catch (err) { alert(err.message); }
+      });
+
+      const rst = document.createElement("button");
+      rst.type = "button";
+      rst.style.minHeight = "34px"; rst.style.padding = "5px 10px"; rst.style.fontSize = "12px"; rst.style.background = "#546e7a";
+      rst.textContent = "Reset PW";
+      rst.addEventListener("click", async () => {
+        const pw = prompt("Password baru untuk @" + u.username + " (min. 8 karakter):");
+        if (!pw) return;
+        try {
+          await apiFetch("/api/admin/users/" + u.id + "/reset-password", {
+            method: "POST",
+            body: JSON.stringify({ password: pw }),
+          });
+          alert("Password berhasil direset.");
+        } catch (err) { alert(err.message); }
+      });
+
+      acts.append(tog, rst);
+      row.append(info, acts);
+      el.appendChild(row);
+    });
+  } catch (err) {
+    el.textContent = err.message;
+  }
+}
+
+document.getElementById("add-user-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = document.getElementById("add-user-msg");
+  msg.textContent = "Menyimpan…"; msg.style.color = "#5a6b7a";
+  try {
+    await apiFetch("/api/admin/users", {
+      method: "POST",
+      body: JSON.stringify({
+        username: document.getElementById("u-username").value,
+        name: document.getElementById("u-name").value,
+        role: document.getElementById("u-role").value,
+        password: document.getElementById("u-pass").value,
+      }),
+    });
+    ev.target.reset();
+    msg.textContent = "Akun admin berhasil dibuat."; msg.style.color = "#2e7d32";
+    loadUsers();
+  } catch (err) {
+    msg.textContent = err.message; msg.style.color = "#c62828";
+  }
+});
+
+if (CURRENT_ADMIN) {
+  showApp(CURRENT_ADMIN);
+}
+</script>
+</body>
+</html>

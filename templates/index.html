@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ og.title }}</title>
+<meta property="og:title" content="{{ og.title }}">
+<meta property="og:description" content="{{ og.description }}">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #f2f5f7; line-height: 1.5; }
+  header { background: #0b3d66; color: #fff; padding: 18px 16px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; opacity: .9; font-size: 14px; }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 12px 84px; }
+  .card { background: #fff; border: 1px solid #dbe3e8; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 8px; font-size: 17px; }
+  .card h3 { margin: 14px 0 6px; font-size: 15px; }
+  .muted { color: #5a6b7a; font-size: 13px; }
+  #map { height: 420px; border-radius: 8px; border: 1px solid #c8d3da; }
+  .legend { font-size: 13px; margin-top: 8px; }
+  .map-instruction { display: none; background: #fff8e1; border: 1px solid #f0c040; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-weight: 700; font-size: 14px; color: #7a5b00; }
+  .map-instruction.show { display: block; }
+  .leaflet-popup-content button { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; margin-top: 6px; cursor: pointer; font-size: 13px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; color: #fff; }
+  .b-tinggi { background: #c62828; } .b-sedang { background: #ef6c00; } .b-rendah { background: #2e7d32; }
+  .b-belum { background: #546e7a; } .b-info { background: #1565c0; }
+  .b-verif { background: #2e7d32; } .b-surut { background: #0277bd; }
+  .b-stale { background: #78909c; }
+  .b-cat-banjir { background: #1565c0; }
+  .b-cat-pohon_tumbang { background: #6d4c41; }
+  .b-cat-longsor { background: #b26a00; }
+  .b-cat-jembatan_putus { background: #ad1457; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .chip { background: #f2f5f7; color: #1c2733; border: 1px solid #c8d3da; border-radius: 20px; padding: 5px 12px; font-size: 13px; margin-top: 0; min-height: 34px; }
+  .chip.active { background: #0b3d66; color: #fff; border-color: #0b3d66; font-weight: 700; }
+  .point { border-top: 1px solid #e4e9ed; padding: 8px 0; cursor: pointer; }
+  .point:first-of-type { border-top: none; }
+  .point:hover { background: #f6f9fb; }
+  .point .nm { font-weight: 700; }
+  .point .ev { font-size: 13px; color: #455a68; }
+  .today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .today-item { border: 1px solid #dbe3e8; border-radius: 8px; padding: 8px 10px; }
+  .today-item .nm { font-weight: 700; font-size: 14px; }
+  .fc-hour { display: inline-block; border: 1px solid #dbe3e8; border-radius: 6px; padding: 3px 7px; margin: 2px 3px 2px 0; font-size: 12px; }
+  .fc-date-sep { display: block; font-size: 13px; font-weight: 700; color: #0b3d66; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid #e4e9ed; }
+  .fc-date-sep:first-child { border-top: none; margin-top: 2px; padding-top: 0; }
+  .wx-icon { width: 18px; height: 18px; flex: none; }
+  .fc-hour .wx-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
+  .wx-now { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 5px; }
+  .wx-now .wx-icon { width: 28px; height: 28px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  select, textarea, input[type=file] { width: 100%; padding: 8px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 14px; background: #fff; }
+  textarea { min-height: 64px; resize: vertical; }
+  button { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 10px 18px; font-size: 15px; cursor: pointer; margin-top: 12px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
+  .cat-card { background: #f8fafb; color: #1c2733; border: 2px solid #cbd5e1; border-radius: 8px; padding: 10px 8px; font-size: 13px; font-weight: 600; min-height: 46px; margin-top: 0; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .cat-card.active { background: #e8f1fa; border-color: #0b3d66; color: #0b3d66; font-weight: 700; }
+  .level-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .level-pill { background: #f8fafb; color: #1c2733; border: 1.5px solid #cbd5e1; border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 38px; margin-top: 0; cursor: pointer; }
+  .level-pill.active { background: #0b3d66; color: #fff; border-color: #0b3d66; font-weight: 700; }
+  .loc-box { background: #f8fafb; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-top: 4px; }
+  .loc-box.err { border-color: #c62828; background: #fff5f5; }
+  .loc-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (max-width: 460px) { .loc-actions { grid-template-columns: 1fr; } }
+  .btn-gps { background: #2e7d32; color: #fff; margin-top: 0; min-height: 44px; font-size: 14px; font-weight: 700; width: 100%; }
+  .btn-map { background: #fff; color: #0b3d66; border: 1.5px solid #0b3d66; margin-top: 0; min-height: 44px; font-size: 14px; font-weight: 700; width: 100%; }
+  .loc-status { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 13px; background: #eef3f7; color: #334155; }
+  .loc-status.ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; font-weight: 600; }
+  .loc-status.busy { background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; }
+  .loc-status.err { background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; font-weight: 600; }
+  .loc-adjust-btn { background: none; border: none; color: #0b3d66; text-decoration: underline; font-size: 13px; font-weight: 700; padding: 0; margin: 0 0 0 6px; cursor: pointer; }
+  .map-instruction.show { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .map-inst-btn { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 7px 12px; font-size: 13px; font-weight: 700; margin-top: 0; min-height: 36px; cursor: pointer; }
+  .map-inst-btn.ready { background: #2e7d32; }
+  .photo-pick { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; padding: 9px 14px; background: #f8fafb; border: 1.5px dashed #94a3b8; border-radius: 8px; color: #0b3d66; font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 4px; text-align: center; }
+  .photo-input-hidden { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .photo-preview { display: none; margin-top: 8px; }
+  .photo-preview.show { display: block; }
+  .photo-preview img { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid #cbd5e1; display: block; }
+  .btn-clear-photo { background: #546e7a; color: #fff; font-size: 12px; padding: 5px 10px; min-height: 32px; margin-top: 6px; }
+  .btn-submit { width: 100%; min-height: 48px; font-size: 16px; font-weight: 700; margin-top: 14px; }
+  #form-msg { margin-top: 10px; font-size: 14px; }
+  .report { border-top: 1px solid #e4e9ed; padding: 12px 0; }
+  .report:first-of-type { border-top: none; }
+  .report.highlight { background: #fffde7; border: 2px solid #f59e0b; border-radius: 8px; padding: 12px; margin: 6px 0; }
+  .report img { max-width: 100%; border-radius: 6px; margin-top: 6px; }
+  .report .meta { font-size: 13px; color: #5a6b7a; }
+  .share-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .share-btn { background: #eef3f7; color: #0b3d66; border: 1px solid #c8d3da; border-radius: 20px; padding: 4px 11px; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; margin-top: 0; }
+  .share-btn:hover { background: #e0eaf2; }
+  .share-wa { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+  .share-wa:hover { background: #d7eed9; }
+  .verify-note { font-size: 13px; color: #1b5e20; background: #eef7ee; border-left: 3px solid #2e7d32; padding: 5px 8px; border-radius: 4px; margin-top: 6px; }
+  .vote-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+  .vote-btn { background: #f2f5f7; color: #1c2733; border: 1px solid #c8d3da; border-radius: 20px; padding: 5px 12px; font-size: 13px; margin-top: 0; min-height: 36px; display: inline-flex; align-items: center; gap: 5px; }
+  .vote-btn:hover { background: #e6edf2; }
+  .vote-btn.active-up { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; font-weight: 700; }
+  .vote-btn.active-down { background: #ffebee; border-color: #c62828; color: #b71c1c; font-weight: 700; }
+  .comments-box { margin-top: 8px; padding: 8px 10px; background: #f8fafb; border: 1px solid #e4e9ed; border-radius: 8px; }
+  .comments-toggle { background: none; color: #0b3d66; border: none; padding: 2px 0; margin: 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .comment-item { border-top: 1px solid #e4e9ed; padding: 6px 0; font-size: 13px; }
+  .comment-item:first-child { border-top: none; }
+  .comment-meta { font-size: 12px; color: #5a6b7a; }
+  .comment-form { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d5dfe6; }
+  .comment-form input[type=text], .comment-form textarea { width: 100%; padding: 7px 9px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 13px; background: #fff; margin-bottom: 6px; }
+  .comment-form textarea { min-height: 52px; }
+  .comment-form button { padding: 7px 14px; font-size: 13px; margin-top: 2px; }
+  .comment-msg { font-size: 12px; margin-top: 5px; }
+  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  table.tl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.tl td { border-top: 1px solid #e4e9ed; padding: 7px 4px; vertical-align: top; }
+  table.tl td:first-child { font-weight: 700; white-space: nowrap; width: 110px; }
+  .emerg { font-size: 18px; font-weight: 700; }
+  .emerg span { margin-right: 18px; }
+  footer { font-size: 12px; color: #5a6b7a; }
+  .fab-bar { position: fixed; right: 12px; bottom: 14px; z-index: 1000; display: flex; gap: 8px; }
+  .fab-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 13px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+  .fab-reports { background: #0b3d66; }
+  .fab-lapor { background: #c62828; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌧️ Siaga Banjir Sinjai</h1>
+  <p>Peta risiko banjir &amp; wilayah rawan longsor Kabupaten Sinjai — prakiraan BMKG dan laporan warga (banjir, longsor, pohon tumbang, jembatan putus).</p>
+</header>
+<main>
+
+  <div class="card" id="today-card">
+    <h2>Risiko Hujan Hari Ini — Banjir &amp; Wilayah Rawan Longsor</h2>
+    <p class="muted" id="today-status">Memuat prakiraan BMKG…</p>
+    <h3>5 Kelurahan Risiko Banjir Tinggi</h3>
+    <div class="today-grid" id="today-grid-banjir"></div>
+    <h3>6 Wilayah Rawan Longsor (Dataran Tinggi)</h3>
+    <p class="muted" style="margin:0 0 8px">Masing-masing titik desa/kelurahan (Tassililu, Samaenre, Mannanti, Pasir Putih, Tompobulu, Aska) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di wilayah perbukitan/dataran tinggi Sinjai meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.</p>
+    <div class="today-grid" id="today-grid-longsor"></div>
+    <p class="muted" style="margin-top:8px">{{ risk_rule }}</p>
+    <p class="muted">Risiko hari ini dihitung dari prakiraan hujan BMKG — berbeda dengan <b>risiko struktural</b> tiap titik di bawah (riwayat banjir/longsor &amp; studi kerawanan). Keduanya ditampilkan terpisah supaya tidak ada peringatan palsu.</p>
+  </div>
+
+  <div class="card" id="map-card">
+    <h2>Peta 13 Titik Prioritas (Banjir &amp; Rawan Longsor)</h2>
+    <div id="map-instruction" class="map-instruction">
+      <span id="map-inst-text">Ketuk peta di bawah untuk menandai lokasi kejadian.</span>
+      <button type="button" id="map-done-btn" class="map-inst-btn">Kembali ke Form ↓</button>
+    </div>
+    <div id="map"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:#c62828"></span>Kelurahan risiko banjir TINGGI</span> &nbsp;
+      <span><span class="dot" style="background:#ef6c00"></span>Jalan langganan genangan</span> &nbsp;
+      <span><span class="dot" style="background:#7b1fa2"></span>Kecamatan rawan longsor / banjir bandang</span><br>
+      <span><span class="dot" style="background:#1565c0"></span>Aduan banjir (belum terverifikasi)</span> &nbsp;
+      <span><span class="dot" style="background:#6d4c41"></span>Aduan pohon tumbang (belum terverifikasi)</span> &nbsp;
+      <span><span class="dot" style="background:#f9a825"></span>Aduan tanah longsor (belum terverifikasi)</span> &nbsp;
+      <span><span class="dot" style="background:#d81b60"></span>Aduan jembatan putus (belum terverifikasi)</span> &nbsp;
+      <span><span class="dot" style="background:#2e7d32"></span>Laporan terverifikasi</span>
+    </div>
+    <p class="muted">Titik jalan berlabel “perkiraan”. Titik kecamatan adalah titik wakil (desa/kelurahan perwakilan), bukan titik pasti kejadian.</p>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Titik &amp; Bukti</h2>
+    <div id="point-list"></div>
+  </div>
+
+  <div class="card" id="lapor-card">
+    <h2>📣 Lapor Kejadian — Banjir, Longsor, Pohon Tumbang, Jembatan Putus</h2>
+    <p class="muted">Cukup 3 langkah cepat (atau tambah foto jika ada). Status awal <b>belum terverifikasi</b>; jangan tulis data pribadi (nama, nomor HP, alamat rumah).</p>
+    <form id="report-form" enctype="multipart/form-data">
+      <label>1. Apa yang terjadi?</label>
+      <input type="hidden" id="f-category" name="category" value="banjir">
+      <div class="cat-grid" id="cat-grid">
+        <button type="button" class="cat-card active" data-cat="banjir">🌊 Banjir / Genangan</button>
+        <button type="button" class="cat-card" data-cat="pohon_tumbang">🌳 Pohon Tumbang</button>
+        <button type="button" class="cat-card" data-cat="longsor">⛰️ Tanah Longsor</button>
+        <button type="button" class="cat-card" data-cat="jembatan_putus">🌉 Jembatan Putus</button>
+      </div>
+
+      <label id="f-level-label">2. Tingkat genangan</label>
+      <input type="hidden" id="f-level" name="level" value="mata_kaki">
+      <div class="level-pills" id="level-pills"></div>
+
+      <label for="f-point">3. Di mana lokasinya?</label>
+      <div class="loc-box" id="loc-box">
+        <div class="loc-actions">
+          <button type="button" id="btn-gps" class="btn-gps">📍 Pakai Lokasi Saya (GPS)</button>
+          <button type="button" id="btn-pick-map" class="btn-map">🗺️ Tandai di Peta</button>
+        </div>
+        <label for="f-point" style="font-size:13px;font-weight:600;margin:8px 0 4px;">Atau pilih titik / wilayah terdekat:</label>
+        <select id="f-point" name="point_id">
+          <option value="">— Pilih titik —</option>
+        </select>
+        <div class="loc-status" id="loc-status">Belum memilih lokasi — tekan tombol GPS, Tandai di Peta, atau pilih dari daftar.</div>
+      </div>
+      <input type="hidden" id="f-lat" name="lat">
+      <input type="hidden" id="f-lon" name="lon">
+
+      <label for="f-photo">4. Foto &amp; Keterangan (opsional)</label>
+      <label class="photo-pick" for="f-photo" id="photo-pick-label">📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)</label>
+      <input type="file" id="f-photo" name="photo" class="photo-input-hidden" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+      <div class="muted" id="photo-meta" style="margin-top:4px;"></div>
+      <div class="photo-preview" id="photo-preview-wrap">
+        <img id="photo-preview-img" alt="Pratinjau foto laporan">
+        <button type="button" id="photo-clear-btn" class="btn-clear-photo">✕ Hapus foto</button>
+      </div>
+
+      <label for="f-note" style="font-size:13px;margin-top:8px;">Keterangan singkat (opsional, maks. 500 karakter)</label>
+      <textarea id="f-note" name="note" maxlength="500" placeholder="Contoh: air naik sejak pukul 04.00, jalan tidak bisa dilalui motor"></textarea>
+      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" id="submit-btn" class="btn-submit">Kirim Laporan Sekarang</button>
+      <div id="form-msg"></div>
+    </form>
+  </div>
+
+  <div class="card" id="laporan-card">
+    <h2>Laporan Warga Terbaru</h2>
+    <div class="chip-row" id="report-filter-bar"></div>
+    <div id="report-list"><p class="muted">Memuat laporan…</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Prakiraan BMKG per Jam — 5 Kelurahan Banjir &amp; 6 Wilayah Longsor</h2>
+    <p class="muted">Sumber: api.bmkg.go.id (tanpa API key). Data di-cache server ±45 menit.</p>
+    <div class="chip-row" id="fc-filter-bar"></div>
+    <div id="forecast"></div>
+  </div>
+
+  <div class="card">
+    <h2>Sungai Pemicu</h2>
+    <div id="rivers">
+      {% for r in rivers %}
+      <h3>{{ r.name }}</h3>
+      <p style="margin:0 0 6px">{{ r.text }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Riwayat Banjir Sinjai</h2>
+    <table class="tl" id="timeline">
+      {% for e in timeline %}
+      <tr><td>{{ e.date }}</td><td>{{ e.text }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Nomor Darurat</h2>
+    <p class="emerg"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
+    <p class="muted">Sinjai belum memiliki layanan 112. Dalam keadaan darurat, hubungi 113 atau 119.</p>
+  </div>
+
+  <footer>
+    <p>Data titik &amp; riwayat dari paket data awal terverifikasi (8 Des 2026) — studi Garuda/Kemdiktisaintek, studi Sungai Mangottong 2013, Media Center Sinjai, Humas Sinjai, Asatu News, Swara Teritori. Angka pengungsi 10 Nov 2026 (1.200 jiwa/300 KK) berasal dari satu sumber dan diberi label perlu konfirmasi. Prakiraan dari BMKG. Laporan warga diverifikasi manual antar warga dan admin.</p>
+    <p>dibuat oleh m.takdir@mail.go.id untuk antisipasi banjir (semoga tidak terjadi, Aamiin)</p>
+  </footer>
+</main>
+
+<div class="fab-bar" aria-label="Navigasi cepat">
+  <a class="fab-btn fab-reports" href="#laporan-card" id="fab-reports-btn">📋 Laporan Warga</a>
+  <a class="fab-btn fab-lapor" href="#lapor-card">📣 Lapor</a>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+const POINTS = {{ points | tojson }};
+const CATEGORIES = {{ categories | tojson }};
+const CATEGORY_LEVELS = {{ category_levels | tojson }};
+const SINJAI_BBOX = {{ sinjai_bbox | tojson }};
+let CSRF_TOKEN = {{ csrf_token | tojson }};
+
+async function refreshCsrfToken() {
+  const res = await fetch("/api/csrf", { cache: "no-store" });
+  if (res.ok) {
+    const data = await res.json().catch(() => ({}));
+    if (data.csrf_token) CSRF_TOKEN = data.csrf_token;
+  }
+}
+
+async function fetchWithCsrf(url, buildOpts) {
+  let res = await fetch(url, buildOpts());
+  if (res.status === 403) {
+    await refreshCsrfToken();
+    res = await fetch(url, buildOpts());
+  }
+  return res;
+}
+const KIND_COLOR = { kelurahan: "#c62828", jalan: "#ef6c00", kecamatan: "#7b1fa2" };
+const UNVERIFIED_COLORS = {
+  banjir: { fill: "#1565c0", stroke: "#0d47a1" },
+  pohon_tumbang: { fill: "#6d4c41", stroke: "#4e342e" },
+  longsor: { fill: "#f9a825", stroke: "#b26a00" },
+  jembatan_putus: { fill: "#d81b60", stroke: "#880e4f" },
+};
+
+// --- Ikon cuaca (SVG inline, tanpa CDN/emoji) ---
+// Dipetakan dari teks weather_desc BMKG. Teks tetap ditampilkan di samping ikon.
+const WX_ICONS = {
+  sun: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5"/><g stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22.5" y2="12"/><line x1="4.5" y1="4.5" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.5" y2="19.5"/><line x1="4.5" y1="19.5" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.5" y2="4.5"/></g></svg>',
+  partly: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="7" cy="6.5" r="2.6" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.4"/><g stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round"><line x1="7" y1="1.6" x2="7" y2="3"/><line x1="2.1" y1="6.5" x2="3.5" y2="6.5"/><line x1="3.4" y1="2.9" x2="4.4" y2="3.9"/></g><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(1.5,3.5) scale(0.82)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  cloud: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  overcast: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(-2,-3) scale(0.75)" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(1,2.5) scale(0.85)" fill="#94a3b8" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  fog: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-2.5)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><g stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"><line x1="5" y1="20" x2="19" y2="20"/><line x1="7" y1="22.5" x2="17" y2="22.5"/></g></svg>',
+  rainLight: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-2)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><line x1="9" y1="20" x2="8.5" y2="22.5"/><line x1="15" y1="20" x2="14.5" y2="22.5"/></g></svg>',
+  rainModerate: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-2)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="20" x2="7.5" y2="22.5"/><line x1="12" y1="20" x2="11.5" y2="22.5"/><line x1="16" y1="20" x2="15.5" y2="22.5"/></g></svg>',
+  rainHeavy: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-2)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="19.5" x2="6.3" y2="22.5"/><line x1="11" y1="19.5" x2="10.3" y2="22.5"/><line x1="15" y1="19.5" x2="14.3" y2="22.5"/><line x1="19" y1="19.5" x2="18.3" y2="22.5"/></g></svg>',
+  rainLocal: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="5.5" cy="5" r="2.2" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.3"/><g stroke="#f59e0b" stroke-width="1.3" stroke-linecap="round"><line x1="5.5" y1="1.4" x2="5.5" y2="2.6"/><line x1="1.9" y1="5" x2="3.1" y2="5"/></g><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-1)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="1.8" stroke-linecap="round"><line x1="9" y1="20.5" x2="8.5" y2="22.8"/><line x1="15" y1="20.5" x2="14.5" y2="22.8"/></g></svg>',
+  thunder: '<svg class="wx-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" transform="translate(0,-2.5)" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/><polygon points="13,17 10,20.5 12.4,20.5 11,23.5 16,19 13.6,19" fill="#facc15" stroke="#eab308" stroke-width="0.8" stroke-linejoin="round"/></svg>'
+};
+
+// Kode cuaca BMKG (0 Cerah, 1-2 Cerah Berawan, 3 Berawan, 4 Berawan Tebal,
+// 5 Udara Kabur, 10 Asap, 45 Kabut, 60 Hujan Ringan, 61 Hujan Sedang,
+// 63 Hujan Lebat, 80 Hujan Lokal, 95/97 Hujan Petir) tiba di aplikasi sebagai
+// teks weather_desc, jadi pemetaan memakai teks (urutan: paling spesifik dulu).
+function wxIcon(desc) {
+  const d = (desc || "").toLowerCase();
+  if (d.includes("petir")) return WX_ICONS.thunder;
+  if (d.includes("lebat")) return WX_ICONS.rainHeavy;
+  if (d.includes("sedang")) return WX_ICONS.rainModerate;
+  if (d.includes("lokal")) return WX_ICONS.rainLocal;
+  if (d.includes("hujan") || d.includes("ringan")) return WX_ICONS.rainLight;
+  if (d.includes("cerah berawan")) return WX_ICONS.partly;
+  if (d.includes("cerah")) return WX_ICONS.sun;
+  if (d.includes("berawan tebal")) return WX_ICONS.overcast;
+  if (d.includes("berawan")) return WX_ICONS.cloud;
+  if (d.includes("kabut") || d.includes("kabur") || d.includes("asap")) return WX_ICONS.fog;
+  return WX_ICONS.cloud; // fallback untuk teks tak dikenal
+}
+
+// Waktu sekarang (WITA) sebagai "YYYY-MM-DD HH:MM", untuk memilih entri
+// prakiraan yang berlaku saat ini.
+function witaParts(date) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Makassar", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(date).reduce((o, x) => (o[x.type] = x.value, o), {});
+}
+function witaNowStr() {
+  const p = witaParts(new Date());
+  return p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute;
+}
+function witaDateStr(offsetDays = 0) {
+  const p = witaParts(new Date(Date.now() + offsetDays * 86400000));
+  return p.year + "-" + p.month + "-" + p.day;
+}
+function currentHourly(hourly) {
+  if (!hourly || !hourly.length) return null;
+  const nowStr = witaNowStr();
+  let cur = hourly[0];
+  for (const h of hourly) { if (h.datetime <= nowStr) cur = h; else break; }
+  return cur;
+}
+// --- /Ikon cuaca ---
+
+let map = null;
+let reportLayer = null;
+const pointMarkers = {};
+let customMarker = null;
+
+try {
+  map = L.map("map").setView([-5.12, 120.25], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  reportLayer = L.layerGroup().addTo(map);
+} catch (err) {
+  const mapEl = document.getElementById("map");
+  if (mapEl) {
+    mapEl.style.height = "auto";
+    mapEl.style.padding = "14px";
+    mapEl.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.style.margin = "0";
+    p.textContent = "Peta interaktif tidak dapat dimuat saat ini. Daftar titik, prakiraan BMKG, dan formulir laporan di bawah tetap berfungsi normal.";
+    mapEl.appendChild(p);
+  }
+}
+
+function riskBadge(text) {
+  const b = document.createElement("span");
+  b.className = "badge " + (text === "TINGGI" ? "b-tinggi" : "b-info");
+  b.textContent = text;
+  return b;
+}
+
+// --- Titik prioritas: marker + daftar ---
+const listEl = document.getElementById("point-list");
+const sel = document.getElementById("f-point");
+POINTS.forEach(p => {
+  const color = KIND_COLOR[p.kind] || "#1565c0";
+  let m = null;
+  if (map && typeof L !== "undefined") {
+    const pop = document.createElement("div");
+    const popTitle = document.createElement("b");
+    popTitle.textContent = p.name;
+    pop.append(popTitle, document.createElement("br"), document.createTextNode(p.evidence));
+    m = L.circleMarker([p.lat, p.lon], { radius: 8, color: color, weight: 2, fillColor: color, fillOpacity: 0.85 })
+      .addTo(map)
+      .bindPopup(pop);
+    pointMarkers[p.id] = m;
+  }
+
+  const div = document.createElement("div");
+  div.className = "point";
+  const nm = document.createElement("div");
+  nm.className = "nm";
+  nm.textContent = p.name + " — " + p.kecamatan + (p.approx ? " (titik perkiraan)" : "");
+  const ev = document.createElement("div");
+  ev.className = "ev";
+  ev.textContent = p.evidence;
+  div.append(nm, document.createTextNode(" "), riskBadge(p.risk), ev);
+  div.addEventListener("click", () => { if (map && m) { map.setView([p.lat, p.lon], 14); m.openPopup(); } });
+  listEl.appendChild(div);
+
+  const opt = document.createElement("option");
+  opt.value = p.id; opt.textContent = p.name + " — " + p.kecamatan;
+  sel.appendChild(opt);
+});
+const optCustom = document.createElement("option");
+optCustom.value = "custom"; optCustom.textContent = "Lokasi lain — tandai di peta";
+sel.appendChild(optCustom);
+
+// --- Label tanggal Indonesia untuk pemisah prakiraan ---
+// Bandingkan langsung dengan tanggal WITA hari ini & besok agar cache stale tidak salah label.
+const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function fcDateLabel(dateStr, todayStr, tomorrowStr) {
+  const p = dateStr.split("-");
+  const wd = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
+  const base = DAYS_ID[wd] + ", " + (+p[2]) + " " + MONTHS_ID[+p[1] - 1];
+  if (dateStr === todayStr) return "Hari ini · " + base;
+  if (dateStr === tomorrowStr) return "Besok · " + base;
+  return base;
+}
+
+// --- Prakiraan BMKG ---
+let fcFilter = "all";
+let lastForecastData = null;
+
+function renderForecastGridCard(it) {
+  const risk = it.risk_today || "-";
+  const card = document.createElement("div");
+  card.className = "today-item";
+  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
+  const badge = document.createElement("span");
+  badge.className = "badge " + (risk === "Tinggi" ? "b-tinggi" : risk === "Sedang" ? "b-sedang" : "b-rendah");
+  badge.textContent = "Hari ini: " + risk;
+  const rain = document.createElement("div");
+  rain.className = "muted";
+  rain.textContent = "Hujan maks. hari ini: " + (it.max_tp_today === null || it.max_tp_today === undefined ? "—" : it.max_tp_today + " mm")
+    + (it.stale ? " (data lama)" : "") + (it.fetched_at_wita ? " · ditarik " + it.fetched_at_wita + " WITA" : "");
+  const cur = currentHourly(it.hourly);
+  if (cur) {
+    const cond = document.createElement("div");
+    cond.className = "wx-now";
+    const ic = document.createElement("span");
+    ic.innerHTML = wxIcon(cur.weather_desc);
+    const tx = document.createElement("span");
+    tx.textContent = cur.weather_desc + " · " + (cur.t ?? "—") + "°C";
+    cond.append(ic, tx);
+    card.append(nm, badge, cond, rain);
+  } else {
+    card.append(nm, badge, rain);
+  }
+  return card;
+}
+
+function renderForecastHourlyList() {
+  const fcEl = document.getElementById("forecast");
+  const bar = document.getElementById("fc-filter-bar");
+  if (!lastForecastData || !lastForecastData.items) return;
+  const items = lastForecastData.items;
+  const nBanjir = items.filter(x => x.hazard_group !== "longsor").length;
+  const nLongsor = items.filter(x => x.hazard_group === "longsor").length;
+
+  bar.innerHTML = "";
+  [
+    { key: "all", label: "Semua (" + items.length + ")" },
+    { key: "banjir", label: "Kelurahan Banjir (" + nBanjir + ")" },
+    { key: "longsor", label: "Wilayah Longsor (" + nLongsor + ")" },
+  ].forEach(f => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (fcFilter === f.key ? " active" : "");
+    btn.textContent = f.label;
+    btn.addEventListener("click", () => {
+      fcFilter = f.key;
+      renderForecastHourlyList();
+    });
+    bar.appendChild(btn);
+  });
+
+  fcEl.innerHTML = "";
+  const todayStr = witaDateStr(0);
+  const tomorrowStr = witaDateStr(1);
+  items.filter(it => fcFilter === "all" || (it.hazard_group || "banjir") === fcFilter).forEach(it => {
+    const h = document.createElement("h3");
+    h.textContent = it.name + (it.hazard_group === "longsor" ? " — Rawan Longsor" : "");
+    const wrap = document.createElement("div");
+    let curDate = null;
+    (it.hourly || []).slice(0, 12).forEach(hh => {
+      const dStr = (hh.datetime || "").slice(0, 10);
+      if (dStr && dStr !== curDate) {
+        curDate = dStr;
+        const sep = document.createElement("div");
+        sep.className = "fc-date-sep";
+        sep.textContent = fcDateLabel(dStr, todayStr, tomorrowStr);
+        wrap.appendChild(sep);
+      }
+      const chip = document.createElement("span");
+      chip.className = "fc-hour";
+      const ic = document.createElement("span");
+      ic.innerHTML = wxIcon(hh.weather_desc);
+      chip.append(ic, document.createTextNode(" " + hh.datetime.slice(11, 16) + " · " + hh.weather_desc + " · " + (hh.t ?? "—") + "°C · " + hh.tp + " mm"));
+      wrap.appendChild(chip);
+    });
+    fcEl.append(h, wrap);
+  });
+}
+
+function renderForecast(data) {
+  const gridBanjir = document.getElementById("today-grid-banjir");
+  const gridLongsor = document.getElementById("today-grid-longsor");
+  const status = document.getElementById("today-status");
+  gridBanjir.innerHTML = "";
+  gridLongsor.innerHTML = "";
+  if (!data.items || !data.items.length) {
+    status.textContent = "Prakiraan belum tersedia saat ini.";
+    return;
+  }
+  lastForecastData = data;
+  status.textContent = "Diperbarui " + (data.generated_at_wita || "") + " · Sumber: BMKG";
+  data.items.forEach(it => {
+    const card = renderForecastGridCard(it);
+    if (it.hazard_group === "longsor") gridLongsor.appendChild(card);
+    else gridBanjir.appendChild(card);
+  });
+  renderForecastHourlyList();
+}
+fetch("/api/forecast").then(r => r.json()).then(renderForecast)
+  .catch(() => { document.getElementById("today-status").textContent = "Gagal memuat prakiraan BMKG."; });
+
+// --- Laporan warga ---
+let allReports = [];
+let reportCatFilter = "all";
+
+function statusBadgeMeta(status, category) {
+  if (status === "terverifikasi") return { cls: "b-verif", text: "✓ Terverifikasi" };
+  if (status === "surut") return { cls: "b-surut", text: category === "banjir" ? "Sudah Surut" : "Sudah Ditangani" };
+  return { cls: "b-belum", text: "Belum terverifikasi" };
+}
+
+function fmtWita(isoStr) {
+  return new Date(isoStr).toLocaleString("id-ID", { timeZone: "Asia/Makassar" }) + " WITA";
+}
+
+function renderCommentItem(c) {
+  const item = document.createElement("div");
+  item.className = "comment-item";
+  const head = document.createElement("div");
+  head.className = "comment-meta";
+  const authorEl = document.createElement("b");
+  authorEl.style.color = "#1c2733";
+  authorEl.textContent = c.author_name || "Warga";
+  head.append(authorEl, document.createTextNode(" · " + fmtWita(c.created_at)));
+  const bodyEl = document.createElement("div");
+  bodyEl.textContent = c.body;
+  item.append(head, bodyEl);
+  return item;
+}
+
+function renderReportFilterBar() {
+  const bar = document.getElementById("report-filter-bar");
+  bar.innerHTML = "";
+  const counts = { all: allReports.length };
+  Object.keys(CATEGORIES).forEach(k => { counts[k] = 0; });
+  allReports.forEach(r => {
+    const c = r.category || "banjir";
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  [
+    { key: "all", label: "Semua (" + counts.all + ")" },
+    { key: "banjir", label: "Banjir (" + (counts.banjir || 0) + ")" },
+    { key: "pohon_tumbang", label: "Pohon Tumbang (" + (counts.pohon_tumbang || 0) + ")" },
+    { key: "longsor", label: "Longsor (" + (counts.longsor || 0) + ")" },
+    { key: "jembatan_putus", label: "Jembatan Putus (" + (counts.jembatan_putus || 0) + ")" },
+  ].forEach(f => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (reportCatFilter === f.key ? " active" : "");
+    btn.textContent = f.label;
+    btn.addEventListener("click", () => {
+      reportCatFilter = f.key;
+      renderReports();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+let reportMarkersById = {};
+let handledPermalink = false;
+
+function getPermalinkReportId() {
+  const qs = new URLSearchParams(window.location.search).get("laporan");
+  if (qs && /^\d+$/.test(qs)) return Number(qs);
+  const m = (window.location.hash || "").match(/^#laporan-(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+function renderReports() {
+  renderReportFilterBar();
+  if (reportLayer) reportLayer.clearLayers();
+  reportMarkersById = {};
+  const box = document.getElementById("report-list");
+  box.innerHTML = "";
+  const list = reportCatFilter === "all"
+    ? allReports
+    : allReports.filter(r => (r.category || "banjir") === reportCatFilter);
+  if (!list.length) {
+    box.innerHTML = "<p class='muted'>Belum ada laporan pada kategori ini.</p>";
+    return;
+  }
+
+  list.forEach(rep => {
+    const cat = rep.category || "banjir";
+    const catLabel = rep.category_label || CATEGORIES[cat] || cat;
+    const stMeta = statusBadgeMeta(rep.status, cat);
+
+    if (reportLayer && typeof L !== "undefined" && rep.status !== "surut" && !rep.is_stale) {
+      const col = rep.status === "terverifikasi"
+        ? { fill: "#2e7d32", stroke: "#1b5e20" }
+        : (UNVERIFIED_COLORS[cat] || UNVERIFIED_COLORS.banjir);
+      const pop = document.createElement("div");
+      const bPop = document.createElement("b");
+      bPop.textContent = catLabel + " (" + stMeta.text + ")";
+      pop.append(
+        bPop,
+        document.createElement("br"),
+        document.createTextNode(rep.point_name),
+        document.createElement("br"),
+        document.createTextNode("Kondisi: " + rep.level_label),
+        document.createElement("br"),
+        document.createTextNode("Benar: " + (rep.up_count || 0) + " · Salah: " + (rep.down_count || 0))
+      );
+      const rm = L.circleMarker([rep.lat, rep.lon], { radius: 7, color: col.stroke, weight: 2, fillColor: col.fill, fillOpacity: 0.9 })
+        .addTo(reportLayer)
+        .bindPopup(pop);
+      reportMarkersById[rep.id] = rm;
+    }
+
+    const div = document.createElement("div");
+    div.className = "report";
+    div.id = "laporan-" + rep.id;
+    const head = document.createElement("div");
+    const catBadge = document.createElement("span");
+    catBadge.className = "badge b-cat-" + cat;
+    catBadge.textContent = catLabel;
+    const b = document.createElement("b"); b.textContent = rep.point_name;
+    const badge = document.createElement("span");
+    badge.className = "badge " + stMeta.cls; badge.textContent = stMeta.text;
+    head.append(catBadge, document.createTextNode(" "), b, document.createTextNode(" · " + rep.level_label + " "), badge);
+    if (rep.is_stale) {
+      const staleBadge = document.createElement("span");
+      staleBadge.className = "badge b-stale";
+      staleBadge.textContent = "⏱ Laporan lama (>" + (rep.stale_threshold_hours || 24) + " jam)";
+      head.append(document.createTextNode(" "), staleBadge);
+    }
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = fmtWita(rep.created_at);
+    div.append(head, meta);
+
+    if (rep.verified_by || rep.verify_note) {
+      const vNote = document.createElement("div");
+      vNote.className = "verify-note";
+      const parts = [];
+      if (rep.verified_by) parts.push("Status diperbarui oleh " + rep.verified_by);
+      if (rep.verify_note) parts.push("Catatan: " + rep.verify_note);
+      vNote.textContent = parts.join(" — ");
+      div.appendChild(vNote);
+    }
+
+    if (rep.note) { const p = document.createElement("p"); p.textContent = rep.note; p.style.margin = "6px 0 0"; div.appendChild(p); }
+    if (rep.photo_url) { const img = document.createElement("img"); img.src = rep.photo_url; img.alt = "Foto laporan warga"; img.loading = "lazy"; div.appendChild(img); }
+
+    // Voting Benar / Salah
+    const voteBar = document.createElement("div");
+    voteBar.className = "vote-bar";
+    const btnUp = document.createElement("button");
+    btnUp.type = "button";
+    btnUp.className = "vote-btn" + (rep.my_vote === 1 ? " active-up" : "");
+    btnUp.innerHTML = 'Benar (<span class="cnt"></span>)';
+    btnUp.querySelector(".cnt").textContent = String(rep.up_count || 0);
+
+    const btnDown = document.createElement("button");
+    btnDown.type = "button";
+    btnDown.className = "vote-btn" + (rep.my_vote === -1 ? " active-down" : "");
+    btnDown.innerHTML = 'Salah (<span class="cnt"></span>)';
+    btnDown.querySelector(".cnt").textContent = String(rep.down_count || 0);
+
+    const voteHint = document.createElement("span");
+    voteHint.className = "muted";
+    voteHint.textContent = "Bantu tandai jika Anda di lokasi";
+
+    async function sendVote(val) {
+      btnUp.disabled = true; btnDown.disabled = true;
+      try {
+        const res = await fetchWithCsrf("/api/laporan/" + rep.id + "/vote", () => ({
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+          body: JSON.stringify({ vote: val }),
+        }));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal menyimpan vote.");
+        rep.up_count = data.up_count;
+        rep.down_count = data.down_count;
+        rep.my_vote = data.my_vote;
+        btnUp.querySelector(".cnt").textContent = String(data.up_count);
+        btnDown.querySelector(".cnt").textContent = String(data.down_count);
+        btnUp.className = "vote-btn" + (data.my_vote === 1 ? " active-up" : "");
+        btnDown.className = "vote-btn" + (data.my_vote === -1 ? " active-down" : "");
+      } catch (err) {
+        voteHint.textContent = err.message;
+        voteHint.style.color = "#c62828";
+      } finally {
+        btnUp.disabled = false; btnDown.disabled = false;
+      }
+    }
+    btnUp.addEventListener("click", () => sendVote(1));
+    btnDown.addEventListener("click", () => sendVote(-1));
+    voteBar.append(btnUp, btnDown, voteHint);
+    div.appendChild(voteBar);
+
+    // Tautan permanen & Bagikan ke WhatsApp
+    const permalink = window.location.origin + "/?laporan=" + rep.id + "#laporan-" + rep.id;
+    const shareText = "[" + catLabel + "] " + rep.point_name + " — Kondisi: " + rep.level_label
+      + (rep.note ? " (" + rep.note.slice(0, 100) + ")" : "")
+      + "\nCek & bantu konfirmasi Benar/Salah: " + permalink;
+    const shareBar = document.createElement("div");
+    shareBar.className = "share-bar";
+    const waLink = document.createElement("a");
+    waLink.className = "share-btn share-wa";
+    waLink.href = "https://wa.me/?text=" + encodeURIComponent(shareText);
+    waLink.target = "_blank";
+    waLink.rel = "noopener";
+    waLink.textContent = "📲 Bagikan ke WA";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "share-btn";
+    copyBtn.textContent = "🔗 Salin Tautan";
+    copyBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(permalink);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = permalink; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        copyBtn.textContent = "✓ Tautan disalin";
+        setTimeout(() => { copyBtn.textContent = "🔗 Salin Tautan"; }, 2000);
+      } catch (_) {
+        copyBtn.textContent = permalink;
+      }
+    });
+    shareBar.append(waLink, copyBtn);
+    div.appendChild(shareBar);
+
+    // Komentar warga
+    const cBox = document.createElement("div");
+    cBox.className = "comments-box";
+    const comments = rep.comments || [];
+    let cCount = comments.length;
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "comments-toggle";
+    toggleBtn.textContent = "💬 Komentar (" + cCount + ") — tulis info terbaru";
+
+    const cBodyWrap = document.createElement("div");
+    cBodyWrap.style.display = cCount > 0 ? "block" : "none";
+
+    const cList = document.createElement("div");
+    comments.forEach(c => cList.appendChild(renderCommentItem(c)));
+
+    const cForm = document.createElement("form");
+    cForm.className = "comment-form";
+    const inpName = document.createElement("input");
+    inpName.type = "text"; inpName.name = "author_name"; inpName.maxLength = 40;
+    inpName.placeholder = "Nama / panggilan (opsional, default: Warga)";
+    const inpHp = document.createElement("input");
+    inpHp.type = "text"; inpHp.name = "website"; inpHp.className = "hp-field";
+    inpHp.tabIndex = -1; inpHp.autocomplete = "off";
+    const inpText = document.createElement("textarea");
+    inpText.name = "body"; inpText.maxLength = 300; inpText.required = true;
+    inpText.placeholder = "Tulis info terbaru, mis. air sudah mulai surut atau jalan sudah dibersihkan...";
+    const cSubmit = document.createElement("button");
+    cSubmit.type = "submit"; cSubmit.textContent = "Kirim Komentar";
+    const cMsg = document.createElement("div");
+    cMsg.className = "comment-msg";
+    cForm.append(inpName, inpHp, inpText, cSubmit, cMsg);
+
+    cForm.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      cSubmit.disabled = true; cMsg.textContent = "Mengirim…"; cMsg.style.color = "#5a6b7a";
+      try {
+        const res = await fetchWithCsrf("/api/laporan/" + rep.id + "/komentar", () => ({
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+          body: JSON.stringify({
+            author_name: inpName.value,
+            body: inpText.value,
+            website: inpHp.value,
+          }),
+        }));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal mengirim komentar.");
+        comments.push(data.comment);
+        cList.appendChild(renderCommentItem(data.comment));
+        cCount += 1;
+        toggleBtn.textContent = "💬 Komentar (" + cCount + ") — tulis info terbaru";
+        inpText.value = "";
+        cMsg.textContent = "Komentar ditambahkan.";
+        cMsg.style.color = "#2e7d32";
+      } catch (err) {
+        cMsg.textContent = err.message;
+        cMsg.style.color = "#c62828";
+      } finally {
+        cSubmit.disabled = false;
+      }
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      cBodyWrap.style.display = cBodyWrap.style.display === "none" ? "block" : "none";
+    });
+    cBodyWrap.append(cList, cForm);
+    cBox.append(toggleBtn, cBodyWrap);
+    div.appendChild(cBox);
+
+    box.appendChild(div);
+  });
+}
+
+function focusPermalinkReport() {
+  if (handledPermalink) return;
+  const targetId = getPermalinkReportId();
+  if (!targetId) return;
+  const found = allReports.find(r => r.id === targetId);
+  if (!found) return;
+  handledPermalink = true;
+  if (reportCatFilter !== "all") {
+    reportCatFilter = "all";
+    renderReports();
+  }
+  const el = document.getElementById("laporan-" + targetId);
+  if (el) {
+    el.classList.add("highlight");
+    setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+  }
+  const mk = reportMarkersById[targetId];
+  if (map && mk) {
+    map.setView([found.lat, found.lon], 15);
+    mk.openPopup();
+  }
+}
+
+function loadReports() {
+  fetch("/api/laporan").then(r => r.json()).then(list => {
+    allReports = list || [];
+    const fabBtn = document.getElementById("fab-reports-btn");
+    if (fabBtn) fabBtn.textContent = "📋 Laporan (" + allReports.length + ")";
+    renderReports();
+    focusPermalinkReport();
+  }).catch(() => { document.getElementById("report-list").innerHTML = "<p class='muted'>Gagal memuat laporan.</p>"; });
+}
+loadReports();
+
+// --- Formulir: kategori & kondisi kartu sentuh, GPS, peta, & pratinjau foto ---
+const catInput = document.getElementById("f-category");
+const catButtons = Array.from(document.querySelectorAll("#cat-grid .cat-card"));
+const levelLabel = document.getElementById("f-level-label");
+const levelInput = document.getElementById("f-level");
+const levelPillsEl = document.getElementById("level-pills");
+const noteInput = document.getElementById("f-note");
+const CATEGORY_UI = {
+  banjir: {
+    label: "2. Tingkat genangan",
+    placeholder: "Contoh: air naik sejak pukul 04.00, jalan tidak bisa dilalui motor",
+  },
+  pohon_tumbang: {
+    label: "2. Kondisi pohon tumbang",
+    placeholder: "Contoh: pohon besar tumbang dekat SD, kabel listrik tertarik",
+  },
+  longsor: {
+    label: "2. Kondisi tanah longsor",
+    placeholder: "Contoh: tebing longsor menutup setengah badan jalan poros",
+  },
+  jembatan_putus: {
+    label: "2. Kondisi jembatan",
+    placeholder: "Contoh: oprit jembatan amblas / jembatan gantung putus diterjang arus",
+  },
+};
+
+function syncCategoryForm(preferredCat) {
+  const cat = preferredCat || catInput.value || "banjir";
+  catInput.value = cat;
+  catButtons.forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+
+  const ui = CATEGORY_UI[cat] || CATEGORY_UI.banjir;
+  levelLabel.textContent = ui.label;
+  noteInput.placeholder = ui.placeholder;
+
+  const opts = CATEGORY_LEVELS[cat] || {};
+  const keys = Object.keys(opts);
+  if (!opts[levelInput.value] && keys.length) {
+    levelInput.value = keys[0];
+  }
+  levelPillsEl.innerHTML = "";
+  keys.forEach(k => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "level-pill" + (levelInput.value === k ? " active" : "");
+    btn.textContent = opts[k];
+    btn.addEventListener("click", () => {
+      levelInput.value = k;
+      levelPillsEl.querySelectorAll(".level-pill").forEach(x => x.classList.toggle("active", x === btn));
+    });
+    levelPillsEl.appendChild(btn);
+  });
+}
+catButtons.forEach(btn => {
+  btn.addEventListener("click", () => syncCategoryForm(btn.dataset.cat));
+});
+syncCategoryForm("banjir");
+
+const latInput = document.getElementById("f-lat");
+const lonInput = document.getElementById("f-lon");
+const locBox = document.getElementById("loc-box");
+const locStatus = document.getElementById("loc-status");
+const mapInstruction = document.getElementById("map-instruction");
+const mapInstText = document.getElementById("map-inst-text");
+const mapDoneBtn = document.getElementById("map-done-btn");
+const gpsBtn = document.getElementById("btn-gps");
+const pickMapBtn = document.getElementById("btn-pick-map");
+
+function setLocStatus(cls, text, showAdjustBtn = false) {
+  locBox.classList.remove("err");
+  locStatus.className = "loc-status" + (cls ? " " + cls : "");
+  locStatus.textContent = text;
+  if (showAdjustBtn && map) {
+    const adj = document.createElement("button");
+    adj.type = "button";
+    adj.className = "loc-adjust-btn";
+    adj.textContent = "Geser pin di peta";
+    adj.addEventListener("click", () => enterMapPinMode(false));
+    locStatus.appendChild(adj);
+  }
+}
+
+function scrollToForm() {
+  document.getElementById("lapor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+mapDoneBtn.addEventListener("click", () => {
+  mapInstruction.classList.remove("show");
+  scrollToForm();
+});
+
+function placeCustomMarker(lat, lon, panZoom) {
+  if (!map || typeof L === "undefined") return;
+  if (customMarker) map.removeLayer(customMarker);
+  const pop = document.createElement("div");
+  const bLoc = document.createElement("b");
+  bLoc.textContent = "Lokasi laporan (bisa digeser)";
+  const btnLoc = document.createElement("button");
+  btnLoc.type = "button";
+  btnLoc.textContent = "Lanjut isi laporan";
+  btnLoc.addEventListener("click", () => {
+    mapInstruction.classList.remove("show");
+    scrollToForm();
+  });
+  pop.append(bLoc, document.createElement("br"), btnLoc);
+  customMarker = L.marker([lat, lon], { draggable: true }).addTo(map)
+    .bindPopup(pop)
+    .openPopup();
+  customMarker.on("dragend", () => {
+    const ll = customMarker.getLatLng();
+    latInput.value = ll.lat.toFixed(6);
+    lonInput.value = ll.lng.toFixed(6);
+    setLocStatus("ok", "✓ Lokasi ditandai: " + latInput.value + ", " + lonInput.value, true);
+    mapInstText.textContent = "✓ Lokasi ditandai! Geser pin jika perlu, lalu lanjut isi laporan.";
+    mapDoneBtn.textContent = "✓ Lanjut Isi Laporan ↓";
+    mapDoneBtn.classList.add("ready");
+  });
+  if (panZoom) map.setView([lat, lon], Math.max(map.getZoom(), 15));
+}
+
+function enterMapPinMode(clearCoords = false) {
+  sel.value = "custom";
+  if (clearCoords) {
+    latInput.value = ""; lonInput.value = "";
+    if (map && customMarker) { map.removeLayer(customMarker); customMarker = null; }
+    setLocStatus("", "Ketuk peta di atas untuk menandai lokasi kejadian.");
+    mapInstText.textContent = "Ketuk peta di bawah untuk menandai lokasi kejadian.";
+    mapDoneBtn.textContent = "Kembali ke Form ↓";
+    mapDoneBtn.classList.remove("ready");
+  } else if (latInput.value && lonInput.value) {
+    mapInstText.textContent = "✓ Pin siap — ketuk titik lain atau geser pin jika perlu.";
+    mapDoneBtn.textContent = "✓ Lanjut Isi Laporan ↓";
+    mapDoneBtn.classList.add("ready");
+  } else {
+    mapInstText.textContent = "Ketuk peta di bawah untuk menandai lokasi kejadian.";
+    mapDoneBtn.textContent = "Kembali ke Form ↓";
+    mapDoneBtn.classList.remove("ready");
+  }
+  mapInstruction.classList.add("show");
+  if (document.activeElement && typeof document.activeElement.blur === "function") {
+    document.activeElement.blur();
+  }
+  // Delay 150ms agar mobile browser selesai menutup picker <select> sebelum scroll.
+  setTimeout(() => {
+    if (map) map.invalidateSize();
+    document.getElementById("map-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 150);
+}
+
+sel.addEventListener("change", () => {
+  const p = POINTS.find(x => x.id === sel.value);
+  if (p) {
+    latInput.value = p.lat; lonInput.value = p.lon;
+    if (map && customMarker) { map.removeLayer(customMarker); customMarker = null; }
+    if (map) map.setView([p.lat, p.lon], 14);
+    mapInstruction.classList.remove("show");
+    setLocStatus("ok", "✓ Lokasi: " + p.name + " — " + p.kecamatan + ".");
+  } else if (sel.value === "custom") {
+    enterMapPinMode(true);
+  } else {
+    latInput.value = ""; lonInput.value = "";
+    if (map && customMarker) { map.removeLayer(customMarker); customMarker = null; }
+    mapInstruction.classList.remove("show");
+    setLocStatus("", "Belum memilih lokasi — tekan tombol GPS, Tandai di Peta, atau pilih dari daftar.");
+  }
+});
+
+pickMapBtn.addEventListener("click", () => enterMapPinMode(false));
+
+gpsBtn.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    setLocStatus("err", "Browser tidak mendukung GPS. Gunakan tombol Tandai di Peta atau pilih dari daftar.");
+    return;
+  }
+  gpsBtn.disabled = true;
+  gpsBtn.textContent = "Mencari lokasi GPS…";
+  setLocStatus("busy", "Mengambil titik GPS dari perangkat Anda…");
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      gpsBtn.disabled = false;
+      gpsBtn.textContent = "📍 Pakai Lokasi Saya (GPS)";
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy || 0);
+      if (lat < SINJAI_BBOX.lat_min || lat > SINJAI_BBOX.lat_max || lon < SINJAI_BBOX.lon_min || lon > SINJAI_BBOX.lon_max) {
+        setLocStatus("err", "Lokasi GPS terdeteksi di luar wilayah Kab. Sinjai. Gunakan tombol Tandai di Peta atau pilih titik terdekat.");
+        return;
+      }
+      sel.value = "custom";
+      latInput.value = lat.toFixed(6);
+      lonInput.value = lon.toFixed(6);
+      placeCustomMarker(lat, lon, true);
+      mapInstruction.classList.remove("show");
+      setLocStatus("ok", "✓ Lokasi GPS berhasil diambil" + (acc ? " (akurasi ±" + acc + " m)" : "") + ".", true);
+    },
+    err => {
+      gpsBtn.disabled = false;
+      gpsBtn.textContent = "📍 Pakai Lokasi Saya (GPS)";
+      let msgErr = "Gagal mengambil lokasi GPS.";
+      if (err.code === 1) msgErr = "Izin lokasi ditolak. Aktifkan izin lokasi di browser atau gunakan tombol Tandai di Peta.";
+      else if (err.code === 2) msgErr = "Sinyal GPS tidak tersedia. Gunakan tombol Tandai di Peta atau pilih dari daftar.";
+      else if (err.code === 3) msgErr = "Waktu pencarian GPS habis. Coba lagi atau gunakan tombol Tandai di Peta.";
+      setLocStatus("err", msgErr);
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+  );
+});
+
+if (map) {
+  map.on("click", e => {
+    if (sel.value !== "custom") return;
+    latInput.value = e.latlng.lat.toFixed(6);
+    lonInput.value = e.latlng.lng.toFixed(6);
+    placeCustomMarker(e.latlng.lat, e.latlng.lng, false);
+    setLocStatus("ok", "✓ Lokasi ditandai: " + latInput.value + ", " + lonInput.value, true);
+    mapInstText.textContent = "✓ Lokasi ditandai! Geser pin jika perlu, lalu lanjut isi laporan.";
+    mapDoneBtn.textContent = "✓ Lanjut Isi Laporan ↓";
+    mapDoneBtn.classList.add("ready");
+  });
+}
+
+// Pratinjau & kompresi foto langsung di HP sebelum diunggah
+const photoInput = document.getElementById("f-photo");
+const photoPickLabel = document.getElementById("photo-pick-label");
+const photoMeta = document.getElementById("photo-meta");
+const photoPreviewWrap = document.getElementById("photo-preview-wrap");
+const photoPreviewImg = document.getElementById("photo-preview-img");
+const photoClearBtn = document.getElementById("photo-clear-btn");
+let photoObjUrl = null;
+let compressedPhotoBlob = null;
+let compressingPhoto = false;
+
+function fmtBytes(n) {
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+  return Math.max(1, Math.round(n / 1024)) + " KB";
+}
+
+function canvasToJpegBlob(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("Gagal mengompres foto di browser."));
+    }, "image/jpeg", quality);
+  });
+}
+
+async function compressPhotoClient(file) {
+  if (!file || file.size === 0) throw new Error("File foto kosong.");
+  if (file.size > 15 * 1024 * 1024) throw new Error("Ukuran foto terlalu besar (maks. 15 MB sebelum kompres).");
+  const rawUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("File bukan foto yang valid atau format tidak didukung."));
+      im.src = rawUrl;
+    });
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (w < 64 || h < 64) throw new Error("Resolusi foto terlalu kecil, unggah foto asli.");
+    if (Math.max(w / h, h / w) > 10) throw new Error("Rasio ukuran foto tidak wajar.");
+
+    const renderSide = async (maxSide, quality) => {
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      const tw = Math.max(1, Math.round(w * scale));
+      const th = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, 0, 0, tw, th);
+      return canvasToJpegBlob(canvas, quality);
+    };
+
+    let blob = await renderSide(1280, 0.82);
+    if (blob.size > 800 * 1024) blob = await renderSide(1280, 0.68);
+    if (blob.size > 950 * 1024) blob = await renderSide(1024, 0.62);
+    return { blob, origBytes: file.size, finalBytes: blob.size };
+  } finally {
+    URL.revokeObjectURL(rawUrl);
+  }
+}
+
+function clearPhotoPreview() {
+  if (photoObjUrl) { URL.revokeObjectURL(photoObjUrl); photoObjUrl = null; }
+  compressedPhotoBlob = null;
+  photoInput.value = "";
+  photoPreviewImg.removeAttribute("src");
+  photoPreviewWrap.classList.remove("show");
+  photoMeta.textContent = "";
+  photoMeta.style.color = "";
+  photoPickLabel.textContent = "📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)";
+}
+
+photoInput.addEventListener("change", async () => {
+  if (photoObjUrl) { URL.revokeObjectURL(photoObjUrl); photoObjUrl = null; }
+  compressedPhotoBlob = null;
+  const f = photoInput.files && photoInput.files[0];
+  if (!f) { clearPhotoPreview(); return; }
+
+  compressingPhoto = true;
+  document.getElementById("submit-btn").disabled = true;
+  photoMeta.textContent = "⏳ Mengompres foto di HP agar cepat terkirim…";
+  photoMeta.style.color = "#0b3d66";
+  try {
+    const res = await compressPhotoClient(f);
+    compressedPhotoBlob = res.blob;
+    photoObjUrl = URL.createObjectURL(res.blob);
+    photoPreviewImg.src = photoObjUrl;
+    photoPreviewWrap.classList.add("show");
+    photoPickLabel.textContent = "📷 Ganti Foto";
+    photoMeta.textContent = "✓ Siap kirim: " + fmtBytes(res.finalBytes) + " (dari " + fmtBytes(res.origBytes) + ")";
+    photoMeta.style.color = "#2e7d32";
+  } catch (err) {
+    clearPhotoPreview();
+    photoMeta.textContent = err.message;
+    photoMeta.style.color = "#c62828";
+  } finally {
+    compressingPhoto = false;
+    document.getElementById("submit-btn").disabled = false;
+  }
+});
+photoClearBtn.addEventListener("click", clearPhotoPreview);
+
+document.getElementById("report-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = document.getElementById("form-msg");
+  const btn = document.getElementById("submit-btn");
+  if (compressingPhoto) { msg.textContent = "Tunggu sebentar, foto masih dikompres…"; msg.style.color = "#0b3d66"; return; }
+  if (!sel.value) {
+    locBox.classList.add("err");
+    setLocStatus("err", "Pilih lokasi dulu: tekan Pakai Lokasi Saya (GPS), Tandai di Peta, atau pilih dari daftar.");
+    locBox.classList.add("err");
+    locBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (sel.value === "custom" && (!latInput.value || !lonInput.value)) {
+    locBox.classList.add("err");
+    setLocStatus("err", "Titik lokasi belum ditandai. Tekan Pakai Lokasi Saya (GPS) atau Tandai di Peta.");
+    locBox.classList.add("err");
+    locBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  btn.disabled = true; msg.textContent = "Mengirim…"; msg.style.color = "";
+  try {
+    const fd = new FormData(ev.target);
+    if (compressedPhotoBlob) {
+      fd.set("photo", compressedPhotoBlob, "foto.jpg");
+    }
+    const res = await fetchWithCsrf("/api/laporan", () => ({
+      method: "POST",
+      headers: { "X-CSRF-Token": CSRF_TOKEN },
+      body: fd,
+    }));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal mengirim laporan.");
+    msg.innerHTML = "";
+    const okSpan = document.createElement("span");
+    okSpan.textContent = "✓ Laporan terkirim (status: belum terverifikasi). Terima kasih! ";
+    const viewLink = document.createElement("a");
+    viewLink.href = "#laporan-card";
+    viewLink.style.color = "#0b3d66";
+    viewLink.style.fontWeight = "700";
+    viewLink.textContent = "Lihat Laporan ↓";
+    msg.append(okSpan, viewLink);
+    msg.style.color = "#2e7d32";
+
+    ev.target.reset();
+    levelInput.value = "mata_kaki";
+    syncCategoryForm("banjir");
+    clearPhotoPreview();
+    latInput.value = ""; lonInput.value = "";
+    if (map && customMarker) { map.removeLayer(customMarker); customMarker = null; }
+    mapInstruction.classList.remove("show");
+    setLocStatus("", "Belum memilih lokasi — tekan tombol GPS, Tandai di Peta, atau pilih dari daftar.");
+    loadReports();
+  } catch (err) {
+    msg.textContent = err.message; msg.style.color = "#c62828";
+  } finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

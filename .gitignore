@@ -1,0 +1,30 @@
+# Python / Virtualenv
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Runtime data & uploads (sensitif / biner)
+data/
+uploads/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+.secret_key
+.env
+.env.*
+
+# Backups & logs
+.backup-*
+*.tar.gz
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
