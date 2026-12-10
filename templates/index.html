@@ -134,7 +134,7 @@
 <main>
 
   <div class="card" id="today-card">
-    <h2>Risiko Hujan Hari Ini — Banjir &amp; Wilayah Rawan Longsor</h2>
+    <h2>Risiko Hujan Hari Ini — Rawan Banjir &amp; Wilayah Rawan Longsor</h2>
     <p class="muted" id="today-status">Memuat prakiraan BMKG…</p>
     <h3>5 Kelurahan Risiko Banjir Tinggi</h3>
     <div class="today-grid" id="today-grid-banjir"></div>
@@ -146,7 +146,7 @@
   </div>
 
   <div class="card" id="map-card">
-    <h2>Peta 13 Titik Prioritas (Banjir &amp; Rawan Longsor)</h2>
+    <h2>Peta 13 Titik Prioritas (Rawan Banjir &amp; Rawan Longsor)</h2>
     <div id="map-instruction" class="map-instruction">
       <span id="map-inst-text">Ketuk peta di bawah untuk menandai lokasi kejadian.</span>
       <button type="button" id="map-done-btn" class="map-inst-btn">Kembali ke Form ↓</button>
@@ -226,7 +226,7 @@
   </div>
 
   <div class="card">
-    <h2>Prakiraan BMKG per Jam — 5 Kelurahan Banjir &amp; 6 Wilayah Longsor</h2>
+    <h2>Prakiraan BMKG per Jam — 5 Kelurahan Rawan Banjir &amp; 6 Wilayah Rawan Longsor</h2>
     <p class="muted">Sumber: api.bmkg.go.id (tanpa API key). Data di-cache server ±45 menit.</p>
     <div class="chip-row" id="fc-filter-bar"></div>
     <div id="forecast"></div>
@@ -484,8 +484,8 @@ function renderForecastHourlyList() {
   bar.innerHTML = "";
   [
     { key: "all", label: "Semua (" + items.length + ")" },
-    { key: "banjir", label: "Kelurahan Banjir (" + nBanjir + ")" },
-    { key: "longsor", label: "Wilayah Longsor (" + nLongsor + ")" },
+    { key: "banjir", label: "Kelurahan Rawan Banjir (" + nBanjir + ")" },
+    { key: "longsor", label: "Wilayah Rawan Longsor (" + nLongsor + ")" },
   ].forEach(f => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -503,7 +503,7 @@ function renderForecastHourlyList() {
   const tomorrowStr = witaDateStr(1);
   items.filter(it => fcFilter === "all" || (it.hazard_group || "banjir") === fcFilter).forEach(it => {
     const h = document.createElement("h3");
-    h.textContent = it.name + (it.hazard_group === "longsor" ? " — Rawan Longsor" : "");
+    h.textContent = it.name + (it.hazard_group === "longsor" ? " — Rawan Longsor" : " — Rawan Banjir");
     const wrap = document.createElement("div");
     let curDate = null;
     (it.hourly || []).slice(0, 12).forEach(hh => {
