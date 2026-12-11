@@ -432,11 +432,30 @@ def parse_dt_wita(item):
     return None
 
 
+def _safe_float(val, digits=1):
+    if val is None:
+        return None
+    try:
+        return round(float(val), digits)
+    except (TypeError, ValueError):
+        return None
+
+
+def _safe_int(val):
+    if val is None:
+        return None
+    try:
+        return int(round(float(val)))
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_forecast(payload):
-    """Ubah payload BMKG menjadi entri per jam (maks 16 slot) + hujan maks hari ini (WITA)."""
+    """Ubah payload BMKG menjadi entri per jam (maks 16 slot), hujan maks, & angin maks hari ini."""
     hourly = []
     today = datetime.now(WITA).date()
     max_tp_today = None
+    max_ws_today = None
     try:
         groups = payload.get("data", [{}])[0].get("cuaca", [])
         for day_group in groups:
@@ -449,19 +468,33 @@ def parse_forecast(payload):
                     tp = float(tp) if tp is not None else 0.0
                 except (TypeError, ValueError):
                     tp = 0.0
+                ws = _safe_float(item.get("ws"), 1)
+                wd_deg_raw = _safe_int(item.get("wd_deg"))
+                wd_deg = (wd_deg_raw % 360) if wd_deg_raw is not None else None
+                hu = _safe_int(item.get("hu"))
+                tcc = _safe_int(item.get("tcc"))
+                wd = (str(item.get("wd")).strip() if item.get("wd") else None)
+                wd_to = (str(item.get("wd_to")).strip() if item.get("wd_to") else None)
                 hourly.append({
                     "datetime": dt.strftime("%Y-%m-%d %H:%M"),
                     "weather_desc": item.get("weather_desc", "-"),
                     "t": item.get("t"),
                     "tp": tp,
-                    "hu": item.get("hu"),
+                    "hu": hu,
+                    "ws": ws,
+                    "wd": wd,
+                    "wd_deg": wd_deg,
+                    "wd_to": wd_to,
+                    "tcc": tcc,
                 })
                 if dt.date() == today:
                     max_tp_today = tp if max_tp_today is None else max(max_tp_today, tp)
+                    if ws is not None:
+                        max_ws_today = ws if max_ws_today is None else max(max_ws_today, ws)
     except (AttributeError, IndexError, KeyError):
         pass
     hourly.sort(key=lambda e: e["datetime"])
-    return hourly[:BMKG_HOURLY_LIMIT], max_tp_today
+    return hourly[:BMKG_HOURLY_LIMIT], max_tp_today, max_ws_today
 
 
 def _parse_iso_utc(ts):
@@ -500,7 +533,7 @@ def _build_forecast_items_from_rows(rows_by_adm4, now, mark_stale_if_expired=Fal
             if oldest_fetched_at is None or fetched_at < oldest_fetched_at:
                 oldest_fetched_at = fetched_at
 
-        hourly, max_tp = parse_forecast(payload) if payload else ([], None)
+        hourly, max_tp, max_ws = parse_forecast(payload) if payload else ([], None, None)
         items.append({
             "adm4": adm4,
             "name": point["name"],
@@ -511,6 +544,7 @@ def _build_forecast_items_from_rows(rows_by_adm4, now, mark_stale_if_expired=Fal
             "stale": bool(entry_stale or (mark_stale_if_expired and expired)),
             "hourly": hourly,
             "max_tp_today": max_tp,
+            "max_ws_today": max_ws,
             "risk_today": risk_from_max_tp(max_tp),
         })
 

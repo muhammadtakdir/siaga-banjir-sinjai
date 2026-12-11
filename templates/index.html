@@ -44,15 +44,25 @@
   .point:hover { background: #f6f9fb; }
   .point .nm { font-weight: 700; }
   .point .ev { font-size: 13px; color: #455a68; }
-  .today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
-  .today-item { border: 1px solid #dbe3e8; border-radius: 8px; padding: 8px 10px; }
+  .today-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+  .today-item { border: 1px solid #dbe3e8; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .today-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
   .today-item .nm { font-weight: 700; font-size: 14px; }
-  .fc-hour { display: inline-block; border: 1px solid #dbe3e8; border-radius: 6px; padding: 3px 7px; margin: 2px 3px 2px 0; font-size: 12px; }
-  .fc-date-sep { display: block; font-size: 13px; font-weight: 700; color: #0b3d66; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid #e4e9ed; }
+  .wx-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; background: #f8fafb; border: 1px solid #e6edf2; border-radius: 6px; padding: 6px 8px; font-size: 12px; color: #334155; }
+  .wx-metric { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .m-icon { width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .m-icon svg { width: 14px; height: 14px; display: block; }
+  .today-foot { font-size: 12px; color: #5a6b7a; line-height: 1.4; }
+  .fc-hour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 6px; margin-bottom: 4px; }
+  .fc-slot { border: 1px solid #dbe3e8; border-radius: 8px; padding: 7px 9px; background: #fbfcfd; font-size: 12px; }
+  .fc-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; margin-bottom: 5px; }
+  .fc-slot-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .fc-slot-left .wx-icon { width: 16px; height: 16px; flex: none; }
+  .fc-slot-meta { display: flex; flex-wrap: wrap; gap: 5px 10px; color: #455a68; font-size: 12px; }
+  .fc-date-sep { display: block; font-size: 13px; font-weight: 700; color: #0b3d66; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #e4e9ed; }
   .fc-date-sep:first-child { border-top: none; margin-top: 2px; padding-top: 0; }
   .wx-icon { width: 18px; height: 18px; flex: none; }
-  .fc-hour .wx-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
-  .wx-now { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 5px; }
+  .wx-now { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-top: 2px; }
   .wx-now .wx-icon { width: 28px; height: 28px; }
   label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
   select, textarea, input[type=file] { width: 100%; padding: 8px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 14px; background: #fff; }
@@ -334,6 +344,71 @@ function wxIcon(desc) {
   return WX_ICONS.cloud; // fallback untuk teks tak dikenal
 }
 
+const METRIC_ICONS = {
+  rain: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.2 12 2.5 12 2.5z" fill="#2563eb"/></svg>',
+  humidity: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.8C12 2.8 6 10 6 14.5a6 6 0 0 0 12 0C18 10 12 2.8 12 2.8z" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/><path d="M9.5 15.2a2.8 2.8 0 0 0 2.7 2.5" fill="none" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  wind: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><g fill="none" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round"><path d="M3 8.5h12.2a2.3 2.3 0 1 0-2.3-2.3"/><path d="M3 12.5h16a2.3 2.3 0 1 1-2.3 2.3"/><path d="M3 16.5h9a2 2 0 1 1-2 2"/></g></svg>',
+  compass: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3l5.5 15.5-5.5-3.2-5.5 3.2z" fill="#475569" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M17.5 10.5h-1.1A6.5 6.5 0 1 0 9.5 19h8a4.2 4.2 0 0 0 0-8.5z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+};
+
+const WD_ID = {
+  N: "Utara",
+  NNE: "Utara-Timur Laut",
+  NE: "Timur Laut",
+  ENE: "Timur-Timur Laut",
+  E: "Timur",
+  ESE: "Timur-Tenggara",
+  SE: "Tenggara",
+  SSE: "Selatan-Tenggara",
+  S: "Selatan",
+  SSW: "Selatan-Barat Daya",
+  SW: "Barat Daya",
+  WSW: "Barat-Barat Daya",
+  W: "Barat",
+  WNW: "Barat-Barat Laut",
+  NW: "Barat Laut",
+  NNW: "Utara-Barat Laut",
+  CALM: "Tenang",
+  VARIABLE: "Berubah-ubah",
+  VRB: "Berubah-ubah",
+};
+
+function wdLabel(code) {
+  if (!code) return "—";
+  const k = String(code).trim().toUpperCase();
+  return WD_ID[k] || k;
+}
+
+function makeMetricEl(iconHtml, text, title, rotateDeg) {
+  const wrap = document.createElement("span");
+  wrap.className = "wx-metric";
+  if (title) wrap.title = title;
+  const ic = document.createElement("span");
+  ic.className = "m-icon";
+  ic.innerHTML = iconHtml;
+  if (typeof rotateDeg === "number" && Number.isFinite(rotateDeg)) {
+    const svg = ic.querySelector("svg");
+    if (svg) svg.style.transform = "rotate(" + rotateDeg + "deg)";
+  }
+  const tx = document.createElement("span");
+  tx.textContent = text;
+  wrap.append(ic, tx);
+  return wrap;
+}
+
+function makeWindDirEl(obj) {
+  const degRot = (typeof obj.wd_deg === "number" && Number.isFinite(obj.wd_deg))
+    ? ((obj.wd_deg + 180) % 360)
+    : null;
+  const dirTitle = obj.wd
+    ? ("Angin dari " + wdLabel(obj.wd)
+      + (obj.wd_deg !== null && obj.wd_deg !== undefined ? " (" + obj.wd_deg + "°)" : "")
+      + (obj.wd_to ? " menuju " + wdLabel(obj.wd_to) : ""))
+    : "Arah angin";
+  return makeMetricEl(METRIC_ICONS.compass, wdLabel(obj.wd), dirTitle, degRot);
+}
+
 // Waktu sekarang (WITA) sebagai "YYYY-MM-DD HH:MM", untuk memilih entri
 // prakiraan yang berlaku saat ini.
 function witaParts(date) {
@@ -449,14 +524,15 @@ function renderForecastGridCard(it) {
   const risk = it.risk_today || "-";
   const card = document.createElement("div");
   card.className = "today-item";
+  const head = document.createElement("div");
+  head.className = "today-head";
   const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = it.name;
   const badge = document.createElement("span");
   badge.className = "badge " + (risk === "Tinggi" ? "b-tinggi" : risk === "Sedang" ? "b-sedang" : "b-rendah");
   badge.textContent = "Hari ini: " + risk;
-  const rain = document.createElement("div");
-  rain.className = "muted";
-  rain.textContent = "Hujan maks. hari ini: " + (it.max_tp_today === null || it.max_tp_today === undefined ? "—" : it.max_tp_today + " mm")
-    + (it.stale ? " (data lama)" : "") + (it.fetched_at_wita ? " · ditarik " + it.fetched_at_wita + " WITA" : "");
+  head.append(nm, badge);
+  card.appendChild(head);
+
   const cur = currentHourly(it.hourly);
   if (cur) {
     const cond = document.createElement("div");
@@ -466,10 +542,30 @@ function renderForecastGridCard(it) {
     const tx = document.createElement("span");
     tx.textContent = cur.weather_desc + " · " + (cur.t ?? "—") + "°C";
     cond.append(ic, tx);
-    card.append(nm, badge, cond, rain);
-  } else {
-    card.append(nm, badge, rain);
+    card.appendChild(cond);
+
+    const metrics = document.createElement("div");
+    metrics.className = "wx-metrics";
+    metrics.append(
+      makeMetricEl(METRIC_ICONS.humidity, "Lembab " + (cur.hu ?? "—") + "%", "Kelembaban udara"),
+      makeMetricEl(METRIC_ICONS.cloud, "Awan " + (cur.tcc ?? "—") + "%", "Tutupan awan"),
+      makeMetricEl(METRIC_ICONS.wind, (cur.ws ?? "—") + " km/j", "Kecepatan angin (km/jam)"),
+      makeWindDirEl(cur)
+    );
+    card.appendChild(metrics);
   }
+
+  const foot = document.createElement("div");
+  foot.className = "today-foot";
+  const maxRainStr = (it.max_tp_today === null || it.max_tp_today === undefined ? "—" : it.max_tp_today + " mm");
+  const maxWindStr = (it.max_ws_today === null || it.max_ws_today === undefined ? "—" : it.max_ws_today + " km/j");
+  const maxLine = document.createElement("div");
+  maxLine.textContent = "Hujan maks.: " + maxRainStr + " · Angin maks.: " + maxWindStr;
+  const pullLine = document.createElement("div");
+  pullLine.textContent = (it.fetched_at_wita ? "Ditarik " + it.fetched_at_wita + " WITA" : "Belum ditarik")
+    + (it.stale ? " (data lama)" : "");
+  foot.append(maxLine, pullLine);
+  card.appendChild(foot);
   return card;
 }
 
@@ -506,6 +602,7 @@ function renderForecastHourlyList() {
     h.textContent = it.name + (it.hazard_group === "longsor" ? " — Rawan Longsor" : " — Rawan Banjir");
     const wrap = document.createElement("div");
     let curDate = null;
+    let curGrid = null;
     (it.hourly || []).slice(0, 12).forEach(hh => {
       const dStr = (hh.datetime || "").slice(0, 10);
       if (dStr && dStr !== curDate) {
@@ -514,13 +611,45 @@ function renderForecastHourlyList() {
         sep.className = "fc-date-sep";
         sep.textContent = fcDateLabel(dStr, todayStr, tomorrowStr);
         wrap.appendChild(sep);
+        curGrid = document.createElement("div");
+        curGrid.className = "fc-hour-grid";
+        wrap.appendChild(curGrid);
+      } else if (!curGrid) {
+        curGrid = document.createElement("div");
+        curGrid.className = "fc-hour-grid";
+        wrap.appendChild(curGrid);
       }
-      const chip = document.createElement("span");
-      chip.className = "fc-hour";
+
+      const slot = document.createElement("div");
+      slot.className = "fc-slot";
+
+      const top = document.createElement("div");
+      top.className = "fc-slot-top";
+      const left = document.createElement("div");
+      left.className = "fc-slot-left";
+      const timeB = document.createElement("b");
+      timeB.textContent = (hh.datetime || "").slice(11, 16);
       const ic = document.createElement("span");
       ic.innerHTML = wxIcon(hh.weather_desc);
-      chip.append(ic, document.createTextNode(" " + hh.datetime.slice(11, 16) + " · " + hh.weather_desc + " · " + (hh.t ?? "—") + "°C · " + hh.tp + " mm"));
-      wrap.appendChild(chip);
+      const descSp = document.createElement("span");
+      descSp.textContent = hh.weather_desc || "-";
+      left.append(timeB, ic, descSp);
+      const tempB = document.createElement("b");
+      tempB.textContent = (hh.t ?? "—") + "°C";
+      top.append(left, tempB);
+
+      const meta = document.createElement("div");
+      meta.className = "fc-slot-meta";
+      meta.append(
+        makeMetricEl(METRIC_ICONS.rain, (hh.tp ?? 0) + " mm", "Curah hujan"),
+        makeMetricEl(METRIC_ICONS.humidity, (hh.hu ?? "—") + "%", "Kelembaban udara"),
+        makeMetricEl(METRIC_ICONS.wind, (hh.ws ?? "—") + " km/j", "Kecepatan angin (km/jam)"),
+        makeWindDirEl(hh),
+        makeMetricEl(METRIC_ICONS.cloud, "Awan " + (hh.tcc ?? "—") + "%", "Tutupan awan")
+      );
+
+      slot.append(top, meta);
+      curGrid.appendChild(slot);
     });
     fcEl.append(h, wrap);
   });

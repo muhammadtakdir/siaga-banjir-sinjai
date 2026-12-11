@@ -17,7 +17,7 @@ Aplikasi web peringatan dini banjir dan pemantauan bencana hidrometeorologi Kabu
 ## Fitur Utama
 
 1. **Prakiraan Cuaca BMKG (Cache dan Background Refresh)**
-   - Menarik prakiraan hujan 3-jaman dari `api.bmkg.go.id` untuk 11 titik wilayah resmi (`adm4`) di Kabupaten Sinjai: 5 kelurahan risiko banjir tinggi dan 6 kecamatan dataran tinggi rawan longsor.
+   - Menarik prakiraan cuaca 3-jaman (curah hujan, suhu, kelembaban, kecepatan dan arah angin, serta tutupan awan) dari `api.bmkg.go.id` untuk 11 titik wilayah resmi (`adm4`) di Kabupaten Sinjai: 5 kelurahan rawan banjir dan 6 kecamatan dataran tinggi rawan longsor.
    - Menggunakan pola *stale-while-revalidate* dengan cache SQLite 45 menit dan cache memori *in-process* agar halaman tetap cepat dimuat tanpa menunggu panggilan API eksternal.
 
 2. **Peta Interaktif 13 Titik Prioritas (Leaflet Self-Hosted)**
