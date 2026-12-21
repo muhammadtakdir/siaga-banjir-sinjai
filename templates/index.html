@@ -10,21 +10,72 @@
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
 <style>
+  :root {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --raised: #eef2f6;
+    --border: #dbe3ea;
+    --border-strong: #c4d0dc;
+    --text: #142230;
+    --text-2: #465869;
+    --muted: #64748b;
+    --accent: #0b3d66;
+    --accent-soft: #e8f1fa;
+    --danger: #c62828;
+    --danger-dark: #a31d1d;
+    --danger-soft: #ffebee;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, .08);
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #f2f5f7; line-height: 1.5; }
-  header { background: #0b3d66; color: #fff; padding: 18px 16px; }
-  header h1 { margin: 0 0 4px; font-size: 22px; }
-  header p { margin: 0; opacity: .9; font-size: 14px; }
-  main { max-width: 960px; margin: 0 auto; padding: 12px 12px 84px; }
-  .card { background: #fff; border: 1px solid #dbe3e8; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); line-height: 1.5; font-variant-numeric: tabular-nums; }
+
+  /* Quiet sticky topbar */
+  .topbar { position: sticky; top: 0; z-index: 1050; background: rgba(255, 255, 255, .95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topbar-inner { max-width: 980px; margin: 0 auto; min-height: 58px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+  .brand-text { min-width: 0; }
+  .brand-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { margin: 1px 0 0; font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-emerg { margin: 0; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease); }
+  .topbar-emerg:hover { background: var(--danger-soft); color: var(--danger); border-color: #f3b7b7; }
+  .topbar-emerg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 16px 16px 40px; }
+
+  /* Responsive Navigation (#mainNav: top segmented bar on desktop, fixed bottom navbar on mobile) */
+  #mainNav { display: flex; align-items: center; gap: 6px; padding: 5px; background: var(--raised); border: 1px solid var(--border); border-radius: 12px; margin: 0 0 16px; }
+  #mainNav button { margin: 0; flex: 1; min-width: 0; min-height: 42px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-family: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: background-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease), transform 120ms var(--ease); position: relative; }
+  #mainNav button:hover { color: var(--text); background: rgba(255, 255, 255, .55); }
+  #mainNav button.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: var(--shadow-sm); }
+  #mainNav button:focus-visible, .topbar-emerg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nav-ic { width: 18px; height: 18px; flex: none; display: block; }
+  .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; }
+  .nav-badge[hidden] { display: none; }
+  .nav-cta-circle { display: inline-flex; align-items: center; justify-content: center; }
+  #mainNav button.nav-cta { flex: 1.15; background: var(--danger); color: #fff; font-weight: 600; border-radius: 9px; padding: 8px 14px; box-shadow: 0 2px 6px rgba(198, 40, 40, .24); }
+  #mainNav button.nav-cta:hover { background: var(--danger-dark); color: #fff; }
+  #mainNav button.nav-cta.active { background: var(--danger-dark); color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--danger); }
+
+  .tab-sec { display: block; }
+  .tab-sec[hidden] { display: none; }
+
+  /* Compact live BMKG summary strip on Peta tab */
+  .wx-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .wx-strip-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .wx-strip-btn { margin: 0; background: var(--accent-soft); color: var(--accent); border: 1px solid #c5daf0; border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; min-height: 34px; cursor: pointer; transition: background-color 150ms var(--ease); }
+  .wx-strip-btn:hover { background: #d6e7f7; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
   .card h2 { margin: 0 0 8px; font-size: 17px; }
   .card h3 { margin: 14px 0 6px; font-size: 15px; }
-  .muted { color: #5a6b7a; font-size: 13px; }
+  .muted { color: var(--muted); font-size: 13px; }
   #map { height: 420px; border-radius: 8px; border: 1px solid #c8d3da; }
   .legend { font-size: 13px; margin-top: 8px; }
   .map-instruction { display: none; background: #fff8e1; border: 1px solid #f0c040; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-weight: 700; font-size: 14px; color: #7a5b00; }
-  .map-instruction.show { display: block; }
   .leaflet-popup-content button { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; margin-top: 6px; cursor: pointer; font-size: 13px; }
   .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
   .badge { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; color: #fff; }
@@ -129,154 +180,235 @@
   table.tl td:first-child { font-weight: 700; white-space: nowrap; width: 110px; }
   .emerg { font-size: 18px; font-weight: 700; }
   .emerg span { margin-right: 18px; }
-  footer { font-size: 12px; color: #5a6b7a; }
-  .fab-bar { position: fixed; right: 12px; bottom: 14px; z-index: 1000; display: flex; gap: 8px; }
-  .fab-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 13px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
-  .fab-reports { background: #0b3d66; }
-  .fab-lapor { background: #c62828; }
+  footer { font-size: 12px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+  @media (max-width: 639px) {
+    .topbar-inner { padding: 8px 12px; min-height: 52px; }
+    .brand-sub { display: none; }
+    .topbar-emerg { padding: 5px 10px; font-size: 12px; min-height: 32px; }
+    main { padding: 12px 12px calc(92px + env(safe-area-inset-bottom)); }
+    .card { padding: 14px; margin-bottom: 12px; }
+    #mainNav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100;
+      margin: 0; border-radius: 0; border-width: 1px 0 0 0; border-color: var(--border-strong);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, .97); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 -2px 12px rgba(15, 23, 42, .08); overflow: visible; gap: 2px;
+    }
+    #mainNav button:not(.nav-cta) {
+      flex: 1; flex-direction: column; gap: 3px; min-height: 50px; padding: 5px 2px;
+      font-size: 11px; border-radius: 8px;
+    }
+    #mainNav button:not(.nav-cta).active { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+    #mainNav .nav-badge { position: absolute; top: 3px; right: calc(50% - 20px); min-width: 16px; height: 16px; font-size: 10px; }
+    #mainNav button.nav-cta {
+      flex: 1; flex-direction: column; gap: 3px; min-height: 50px; padding: 0 2px 4px;
+      background: transparent; color: var(--danger); box-shadow: none; font-size: 11px; font-weight: 700; overflow: visible;
+    }
+    #mainNav button.nav-cta:hover, #mainNav button.nav-cta.active { background: transparent; color: var(--danger-dark); box-shadow: none; }
+    .nav-cta-circle {
+      margin-top: -22px; width: 46px; height: 46px; border-radius: 50%;
+      background: var(--danger); color: #fff; border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(198, 40, 40, .28); display: grid; place-items: center;
+      transition: background-color 150ms var(--ease), transform 120ms var(--ease), box-shadow 150ms var(--ease);
+    }
+    #mainNav button.nav-cta:active .nav-cta-circle { transform: scale(.94); }
+    #mainNav button.nav-cta.active .nav-cta-circle {
+      background: var(--danger-dark);
+      box-shadow: 0 0 0 2px var(--danger), 0 4px 12px rgba(198, 40, 40, .32);
+    }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>🌧️ Siaga Banjir Sinjai</h1>
-  <p>Peta risiko banjir &amp; wilayah rawan longsor Kabupaten Sinjai — prakiraan BMKG dan laporan warga (banjir, longsor, pohon tumbang, jembatan putus).</p>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C12 2.5 6 9.5 6 14a6 6 0 0 0 12 0c0-4.5-6-11.5-6-11.5z"/><path d="M3 20c2-1.2 4-1.2 6 0s4 1.2 6 0 4-1.2 6 0"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title">Siaga Banjir Sinjai</h1>
+        <p class="brand-sub">Peta risiko banjir, wilayah rawan longsor &amp; laporan warga Kab. Sinjai</p>
+      </div>
+    </div>
+    <button type="button" class="topbar-emerg" id="topbar-emerg-btn" title="Lihat nomor darurat dan panduan">
+      <span class="topbar-emerg-dot" aria-hidden="true"></span>
+      <span>Darurat: 113 · 119</span>
+    </button>
+  </div>
 </header>
 <main>
+  <nav id="mainNav" role="tablist" aria-label="Navigasi utama">
+    <button type="button" class="active" data-sec="peta" role="tab" aria-selected="true">
+      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+      <span class="nav-label">Peta</span>
+    </button>
+    <button type="button" data-sec="cuaca" role="tab" aria-selected="false">
+      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><path d="M8 19v2"/><path d="M12 17v4"/><path d="M16 19v2"/></svg>
+      <span class="nav-label">Cuaca</span>
+    </button>
+    <button type="button" class="nav-cta" data-sec="lapor" role="tab" aria-selected="false">
+      <span class="nav-cta-circle" aria-hidden="true">
+        <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </span>
+      <span class="nav-label">Lapor</span>
+    </button>
+    <button type="button" data-sec="laporan" role="tab" aria-selected="false">
+      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      <span class="nav-label">Laporan</span>
+      <span class="nav-badge" id="nav-reports-badge" hidden>0</span>
+    </button>
+    <button type="button" data-sec="info" role="tab" aria-selected="false">
+      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span class="nav-label">Info</span>
+    </button>
+  </nav>
 
-  <div class="card" id="today-card">
-    <h2>Risiko Hujan Hari Ini — Rawan Banjir &amp; Wilayah Rawan Longsor</h2>
-    <p class="muted" id="today-status">Memuat prakiraan BMKG…</p>
-    <h3>5 Kelurahan Risiko Banjir Tinggi</h3>
-    <div class="today-grid" id="today-grid-banjir"></div>
-    <h3>6 Wilayah Rawan Longsor (Dataran Tinggi)</h3>
-    <p class="muted" style="margin:0 0 8px">Masing-masing titik desa/kelurahan (Tassililu, Samaenre, Mannanti, Pasir Putih, Tompobulu, Aska) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di wilayah perbukitan/dataran tinggi Sinjai meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.</p>
-    <div class="today-grid" id="today-grid-longsor"></div>
-    <p class="muted" style="margin-top:8px">{{ risk_rule }}</p>
-    <p class="muted">Risiko hari ini dihitung dari prakiraan hujan BMKG — berbeda dengan <b>risiko struktural</b> tiap titik di bawah (riwayat banjir/longsor &amp; studi kerawanan). Keduanya ditampilkan terpisah supaya tidak ada peringatan palsu.</p>
-  </div>
-
-  <div class="card" id="map-card">
-    <h2>Peta 13 Titik Prioritas (Rawan Banjir &amp; Rawan Longsor)</h2>
-    <div id="map-instruction" class="map-instruction">
-      <span id="map-inst-text">Ketuk peta di bawah untuk menandai lokasi kejadian.</span>
-      <button type="button" id="map-done-btn" class="map-inst-btn">Kembali ke Form ↓</button>
+  <section class="tab-sec active" id="sec-peta" data-sec="peta">
+    <div class="wx-strip" id="peta-weather-strip">
+      <div class="wx-strip-info" id="peta-weather-text">Memuat ringkasan prakiraan BMKG…</div>
+      <button type="button" class="wx-strip-btn" id="peta-weather-btn">Detail Cuaca</button>
     </div>
-    <div id="map"></div>
-    <div class="legend">
-      <span><span class="dot" style="background:#c62828"></span>Kelurahan risiko banjir TINGGI</span> &nbsp;
-      <span><span class="dot" style="background:#ef6c00"></span>Jalan langganan genangan</span> &nbsp;
-      <span><span class="dot" style="background:#7b1fa2"></span>Kecamatan rawan longsor / banjir bandang</span><br>
-      <span><span class="dot" style="background:#1565c0"></span>Aduan banjir (belum terverifikasi)</span> &nbsp;
-      <span><span class="dot" style="background:#6d4c41"></span>Aduan pohon tumbang (belum terverifikasi)</span> &nbsp;
-      <span><span class="dot" style="background:#f9a825"></span>Aduan tanah longsor (belum terverifikasi)</span> &nbsp;
-      <span><span class="dot" style="background:#d81b60"></span>Aduan jembatan putus (belum terverifikasi)</span> &nbsp;
-      <span><span class="dot" style="background:#2e7d32"></span>Laporan terverifikasi</span>
-    </div>
-    <p class="muted">Titik jalan berlabel “perkiraan”. Titik kecamatan adalah titik wakil (desa/kelurahan perwakilan), bukan titik pasti kejadian.</p>
-  </div>
 
-  <div class="card">
-    <h2>Daftar Titik &amp; Bukti</h2>
-    <div id="point-list"></div>
-  </div>
-
-  <div class="card" id="lapor-card">
-    <h2>📣 Lapor Kejadian — Banjir, Longsor, Pohon Tumbang, Jembatan Putus</h2>
-    <p class="muted">Cukup 3 langkah cepat (atau tambah foto jika ada). Status awal <b>belum terverifikasi</b>; jangan tulis data pribadi (nama, nomor HP, alamat rumah).</p>
-    <form id="report-form" enctype="multipart/form-data">
-      <label>1. Apa yang terjadi?</label>
-      <input type="hidden" id="f-category" name="category" value="banjir">
-      <div class="cat-grid" id="cat-grid">
-        <button type="button" class="cat-card active" data-cat="banjir">🌊 Banjir / Genangan</button>
-        <button type="button" class="cat-card" data-cat="pohon_tumbang">🌳 Pohon Tumbang</button>
-        <button type="button" class="cat-card" data-cat="longsor">⛰️ Tanah Longsor</button>
-        <button type="button" class="cat-card" data-cat="jembatan_putus">🌉 Jembatan Putus</button>
+    <div class="card" id="map-card">
+      <h2>Peta 13 Titik Prioritas (Rawan Banjir &amp; Rawan Longsor)</h2>
+      <div id="map-instruction" class="map-instruction">
+        <span id="map-inst-text">Ketuk peta di bawah untuk menandai lokasi kejadian.</span>
+        <button type="button" id="map-done-btn" class="map-inst-btn">Kembali ke Form ↓</button>
       </div>
+      <div id="map"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:#c62828"></span>Kelurahan risiko banjir TINGGI</span> &nbsp;
+        <span><span class="dot" style="background:#ef6c00"></span>Jalan langganan genangan</span> &nbsp;
+        <span><span class="dot" style="background:#7b1fa2"></span>Kecamatan rawan longsor / banjir bandang</span><br>
+        <span><span class="dot" style="background:#1565c0"></span>Aduan banjir (belum terverifikasi)</span> &nbsp;
+        <span><span class="dot" style="background:#6d4c41"></span>Aduan pohon tumbang (belum terverifikasi)</span> &nbsp;
+        <span><span class="dot" style="background:#f9a825"></span>Aduan tanah longsor (belum terverifikasi)</span> &nbsp;
+        <span><span class="dot" style="background:#d81b60"></span>Aduan jembatan putus (belum terverifikasi)</span> &nbsp;
+        <span><span class="dot" style="background:#2e7d32"></span>Laporan terverifikasi</span>
+      </div>
+      <p class="muted">Titik jalan berlabel “perkiraan”. Titik kecamatan adalah titik wakil (desa/kelurahan perwakilan), bukan titik pasti kejadian.</p>
+    </div>
 
-      <label id="f-level-label">2. Tingkat genangan</label>
-      <input type="hidden" id="f-level" name="level" value="mata_kaki">
-      <div class="level-pills" id="level-pills"></div>
+    <div class="card">
+      <h2>Daftar Titik &amp; Bukti</h2>
+      <div id="point-list"></div>
+    </div>
+  </section>
 
-      <label for="f-point">3. Di mana lokasinya?</label>
-      <div class="loc-box" id="loc-box">
-        <div class="loc-actions">
-          <button type="button" id="btn-gps" class="btn-gps">📍 Pakai Lokasi Saya (GPS)</button>
-          <button type="button" id="btn-pick-map" class="btn-map">🗺️ Tandai di Peta</button>
+  <section class="tab-sec" id="sec-cuaca" data-sec="cuaca" hidden>
+    <div class="card" id="today-card">
+      <h2>Risiko Hujan Hari Ini — Rawan Banjir &amp; Wilayah Rawan Longsor</h2>
+      <p class="muted" id="today-status">Memuat prakiraan BMKG…</p>
+      <h3>5 Kelurahan Risiko Banjir Tinggi</h3>
+      <div class="today-grid" id="today-grid-banjir"></div>
+      <h3>6 Wilayah Rawan Longsor (Dataran Tinggi)</h3>
+      <p class="muted" style="margin:0 0 8px">Masing-masing titik desa/kelurahan (Tassililu, Samaenre, Mannanti, Pasir Putih, Tompobulu, Aska) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di wilayah perbukitan/dataran tinggi Sinjai meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.</p>
+      <div class="today-grid" id="today-grid-longsor"></div>
+      <p class="muted" style="margin-top:8px">{{ risk_rule }}</p>
+      <p class="muted">Risiko hari ini dihitung dari prakiraan hujan BMKG — berbeda dengan <b>risiko struktural</b> tiap titik di bawah (riwayat banjir/longsor &amp; studi kerawanan). Keduanya ditampilkan terpisah supaya tidak ada peringatan palsu.</p>
+    </div>
+
+    <div class="card" id="forecast-card">
+      <h2>Prakiraan BMKG per Jam — 5 Kelurahan Rawan Banjir &amp; 6 Wilayah Rawan Longsor</h2>
+      <p class="muted">Sumber: api.bmkg.go.id (tanpa API key). Data di-cache server ±45 menit.</p>
+      <div class="chip-row" id="fc-filter-bar"></div>
+      <div id="forecast"></div>
+    </div>
+  </section>
+
+  <section class="tab-sec" id="sec-lapor" data-sec="lapor" hidden>
+    <div class="card" id="lapor-card">
+      <h2>Lapor Kejadian — Banjir, Longsor, Pohon Tumbang, Jembatan Putus</h2>
+      <p class="muted">Cukup 3 langkah cepat (atau tambah foto jika ada). Status awal <b>belum terverifikasi</b>; jangan tulis data pribadi (nama, nomor HP, alamat rumah).</p>
+      <form id="report-form" enctype="multipart/form-data">
+        <label>1. Apa yang terjadi?</label>
+        <input type="hidden" id="f-category" name="category" value="banjir">
+        <div class="cat-grid" id="cat-grid">
+          <button type="button" class="cat-card active" data-cat="banjir">🌊 Banjir / Genangan</button>
+          <button type="button" class="cat-card" data-cat="pohon_tumbang">🌳 Pohon Tumbang</button>
+          <button type="button" class="cat-card" data-cat="longsor">⛰️ Tanah Longsor</button>
+          <button type="button" class="cat-card" data-cat="jembatan_putus">🌉 Jembatan Putus</button>
         </div>
-        <label for="f-point" style="font-size:13px;font-weight:600;margin:8px 0 4px;">Atau pilih titik / wilayah terdekat:</label>
-        <select id="f-point" name="point_id">
-          <option value="">— Pilih titik —</option>
-        </select>
-        <div class="loc-status" id="loc-status">Belum memilih lokasi — tekan tombol GPS, Tandai di Peta, atau pilih dari daftar.</div>
-      </div>
-      <input type="hidden" id="f-lat" name="lat">
-      <input type="hidden" id="f-lon" name="lon">
 
-      <label for="f-photo">4. Foto &amp; Keterangan (opsional)</label>
-      <label class="photo-pick" for="f-photo" id="photo-pick-label">📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)</label>
-      <input type="file" id="f-photo" name="photo" class="photo-input-hidden" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
-      <div class="muted" id="photo-meta" style="margin-top:4px;"></div>
-      <div class="photo-preview" id="photo-preview-wrap">
-        <img id="photo-preview-img" alt="Pratinjau foto laporan">
-        <button type="button" id="photo-clear-btn" class="btn-clear-photo">✕ Hapus foto</button>
-      </div>
+        <label id="f-level-label">2. Tingkat genangan</label>
+        <input type="hidden" id="f-level" name="level" value="mata_kaki">
+        <div class="level-pills" id="level-pills"></div>
 
-      <label for="f-note" style="font-size:13px;margin-top:8px;">Keterangan singkat (opsional, maks. 500 karakter)</label>
-      <textarea id="f-note" name="note" maxlength="500" placeholder="Contoh: air naik sejak pukul 04.00, jalan tidak bisa dilalui motor"></textarea>
-      <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button type="submit" id="submit-btn" class="btn-submit">Kirim Laporan Sekarang</button>
-      <div id="form-msg"></div>
-    </form>
-  </div>
+        <label for="f-point">3. Di mana lokasinya?</label>
+        <div class="loc-box" id="loc-box">
+          <div class="loc-actions">
+            <button type="button" id="btn-gps" class="btn-gps">📍 Pakai Lokasi Saya (GPS)</button>
+            <button type="button" id="btn-pick-map" class="btn-map">🗺️ Tandai di Peta</button>
+          </div>
+          <label for="f-point" style="font-size:13px;font-weight:600;margin:8px 0 4px;">Atau pilih titik / wilayah terdekat:</label>
+          <select id="f-point" name="point_id">
+            <option value="">— Pilih titik —</option>
+          </select>
+          <div class="loc-status" id="loc-status">Belum memilih lokasi — tekan tombol GPS, Tandai di Peta, atau pilih dari daftar.</div>
+        </div>
+        <input type="hidden" id="f-lat" name="lat">
+        <input type="hidden" id="f-lon" name="lon">
 
-  <div class="card" id="laporan-card">
-    <h2>Laporan Warga Terbaru</h2>
-    <div class="chip-row" id="report-filter-bar"></div>
-    <div id="report-list"><p class="muted">Memuat laporan…</p></div>
-  </div>
+        <label for="f-photo">4. Foto &amp; Keterangan (opsional)</label>
+        <label class="photo-pick" for="f-photo" id="photo-pick-label">📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)</label>
+        <input type="file" id="f-photo" name="photo" class="photo-input-hidden" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+        <div class="muted" id="photo-meta" style="margin-top:4px;"></div>
+        <div class="photo-preview" id="photo-preview-wrap">
+          <img id="photo-preview-img" alt="Pratinjau foto laporan">
+          <button type="button" id="photo-clear-btn" class="btn-clear-photo">✕ Hapus foto</button>
+        </div>
 
-  <div class="card">
-    <h2>Prakiraan BMKG per Jam — 5 Kelurahan Rawan Banjir &amp; 6 Wilayah Rawan Longsor</h2>
-    <p class="muted">Sumber: api.bmkg.go.id (tanpa API key). Data di-cache server ±45 menit.</p>
-    <div class="chip-row" id="fc-filter-bar"></div>
-    <div id="forecast"></div>
-  </div>
-
-  <div class="card">
-    <h2>Sungai Pemicu</h2>
-    <div id="rivers">
-      {% for r in rivers %}
-      <h3>{{ r.name }}</h3>
-      <p style="margin:0 0 6px">{{ r.text }}</p>
-      {% endfor %}
+        <label for="f-note" style="font-size:13px;margin-top:8px;">Keterangan singkat (opsional, maks. 500 karakter)</label>
+        <textarea id="f-note" name="note" maxlength="500" placeholder="Contoh: air naik sejak pukul 04.00, jalan tidak bisa dilalui motor"></textarea>
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" id="submit-btn" class="btn-submit">Kirim Laporan Sekarang</button>
+        <div id="form-msg"></div>
+      </form>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>Riwayat Banjir Sinjai</h2>
-    <table class="tl" id="timeline">
-      {% for e in timeline %}
-      <tr><td>{{ e.date }}</td><td>{{ e.text }}</td></tr>
-      {% endfor %}
-    </table>
-  </div>
+  <section class="tab-sec" id="sec-laporan" data-sec="laporan" hidden>
+    <div class="card" id="laporan-card">
+      <h2>Laporan Warga Terbaru</h2>
+      <div class="chip-row" id="report-filter-bar"></div>
+      <div id="report-list"><p class="muted">Memuat laporan…</p></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2>Nomor Darurat</h2>
-    <p class="emerg"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
-    <p class="muted">Sinjai belum memiliki layanan 112. Dalam keadaan darurat, hubungi 113 atau 119.</p>
-  </div>
+  <section class="tab-sec" id="sec-info" data-sec="info" hidden>
+    <div class="card">
+      <h2>Nomor Darurat</h2>
+      <p class="emerg"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
+      <p class="muted">Sinjai belum memiliki layanan 112. Dalam keadaan darurat, hubungi 113 atau 119.</p>
+    </div>
+
+    <div class="card">
+      <h2>Sungai Pemicu</h2>
+      <div id="rivers">
+        {% for r in rivers %}
+        <h3>{{ r.name }}</h3>
+        <p style="margin:0 0 6px">{{ r.text }}</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Banjir Sinjai</h2>
+      <table class="tl" id="timeline">
+        {% for e in timeline %}
+        <tr><td>{{ e.date }}</td><td>{{ e.text }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
 
   <footer>
     <p>Data titik &amp; riwayat dari paket data awal terverifikasi (8 Des 2026) — studi Garuda/Kemdiktisaintek, studi Sungai Mangottong 2013, Media Center Sinjai, Humas Sinjai, Asatu News, Swara Teritori. Angka pengungsi 10 Nov 2026 (1.200 jiwa/300 KK) berasal dari satu sumber dan diberi label perlu konfirmasi. Prakiraan dari BMKG. Laporan warga diverifikasi manual antar warga dan admin.</p>
     <p>dibuat oleh m.takdir@mail.go.id untuk antisipasi banjir (semoga tidak terjadi, Aamiin)</p>
   </footer>
 </main>
-
-<div class="fab-bar" aria-label="Navigasi cepat">
-  <a class="fab-btn fab-reports" href="#laporan-card" id="fab-reports-btn">📋 Laporan Warga</a>
-  <a class="fab-btn fab-lapor" href="#lapor-card">📣 Lapor</a>
-</div>
 
 <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 <script>
@@ -438,6 +570,60 @@ let map = null;
 let reportLayer = null;
 const pointMarkers = {};
 let customMarker = null;
+
+// --- Navigasi responsif (top navbar desktop / bottom navbar mobile) ---
+const VALID_TABS = new Set(["peta", "cuaca", "lapor", "laporan", "info"]);
+let activeTab = "peta";
+
+function switchTab(secId, opts = {}) {
+  if (!VALID_TABS.has(secId)) secId = "peta";
+  activeTab = secId;
+  document.querySelectorAll(".tab-sec").forEach(sec => {
+    const show = sec.dataset.sec === secId;
+    sec.hidden = !show;
+    sec.classList.toggle("active", show);
+  });
+  document.querySelectorAll("#mainNav button[data-sec]").forEach(btn => {
+    const on = btn.dataset.sec === secId;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (secId === "peta" && map) {
+    setTimeout(() => { if (map) map.invalidateSize(true); }, 80);
+  }
+  if (opts.updateHash && window.history && window.history.replaceState) {
+    const cleanSearch = window.location.search || "";
+    window.history.replaceState(null, "", window.location.pathname + cleanSearch + "#" + secId);
+  }
+  if (opts.scrollTop !== false) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+document.querySelectorAll("#mainNav button[data-sec]").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.sec, { scrollTop: true, updateHash: true }));
+});
+const topbarEmergBtn = document.getElementById("topbar-emerg-btn");
+if (topbarEmergBtn) topbarEmergBtn.addEventListener("click", () => switchTab("info", { scrollTop: true, updateHash: true }));
+const petaWxBtn = document.getElementById("peta-weather-btn");
+if (petaWxBtn) petaWxBtn.addEventListener("click", () => switchTab("cuaca", { scrollTop: true, updateHash: true }));
+
+function resolveInitialTab() {
+  const qs = new URLSearchParams(window.location.search).get("laporan");
+  const h = (window.location.hash || "").toLowerCase();
+  if ((qs && /^\d+$/.test(qs)) || /^#laporan-\d+$/.test(h)) {
+    switchTab("laporan", { scrollTop: false });
+    return;
+  }
+  const slug = h.replace(/^#/, "");
+  if (VALID_TABS.has(slug)) {
+    switchTab(slug, { scrollTop: false });
+  } else {
+    switchTab("peta", { scrollTop: false });
+  }
+}
+window.addEventListener("hashchange", resolveInitialTab);
+resolveInitialTab();
 
 try {
   map = L.map("map").setView([-5.12, 120.25], 12);
@@ -659,23 +845,54 @@ function renderForecast(data) {
   const gridBanjir = document.getElementById("today-grid-banjir");
   const gridLongsor = document.getElementById("today-grid-longsor");
   const status = document.getElementById("today-status");
+  const stripText = document.getElementById("peta-weather-text");
   gridBanjir.innerHTML = "";
   gridLongsor.innerHTML = "";
   if (!data.items || !data.items.length) {
     status.textContent = "Prakiraan belum tersedia saat ini.";
+    if (stripText) stripText.textContent = "Prakiraan BMKG belum tersedia saat ini.";
     return;
   }
   lastForecastData = data;
   status.textContent = "Diperbarui " + (data.generated_at_wita || "") + " · Sumber: BMKG";
+
+  let topRisk = "Rendah";
+  let maxRainAll = null;
+  let maxWindAll = null;
+  const rank = { Rendah: 1, Sedang: 2, Tinggi: 3 };
   data.items.forEach(it => {
+    const r = it.risk_today || "Rendah";
+    if ((rank[r] || 0) > (rank[topRisk] || 0)) topRisk = r;
+    if (typeof it.max_tp_today === "number") {
+      maxRainAll = maxRainAll === null ? it.max_tp_today : Math.max(maxRainAll, it.max_tp_today);
+    }
+    if (typeof it.max_ws_today === "number") {
+      maxWindAll = maxWindAll === null ? it.max_ws_today : Math.max(maxWindAll, it.max_ws_today);
+    }
     const card = renderForecastGridCard(it);
     if (it.hazard_group === "longsor") gridLongsor.appendChild(card);
     else gridBanjir.appendChild(card);
   });
+  if (stripText) {
+    stripText.innerHTML = "";
+    const lbl = document.createElement("span");
+    lbl.textContent = "Risiko hujan tertinggi hari ini:";
+    const b = document.createElement("span");
+    b.className = "badge " + (topRisk === "Tinggi" ? "b-tinggi" : topRisk === "Sedang" ? "b-sedang" : "b-rendah");
+    b.textContent = topRisk;
+    const stats = document.createElement("span");
+    stats.textContent = "Hujan maks. " + (maxRainAll === null ? "—" : maxRainAll + " mm")
+      + " · Angin maks. " + (maxWindAll === null ? "—" : maxWindAll + " km/j");
+    stripText.append(lbl, b, stats);
+  }
   renderForecastHourlyList();
 }
 fetch("/api/forecast").then(r => r.json()).then(renderForecast)
-  .catch(() => { document.getElementById("today-status").textContent = "Gagal memuat prakiraan BMKG."; });
+  .catch(() => {
+    document.getElementById("today-status").textContent = "Gagal memuat prakiraan BMKG.";
+    const st = document.getElementById("peta-weather-text");
+    if (st) st.textContent = "Gagal memuat ringkasan BMKG.";
+  });
 
 // --- Laporan warga ---
 let allReports = [];
@@ -984,6 +1201,7 @@ function focusPermalinkReport() {
   const found = allReports.find(r => r.id === targetId);
   if (!found) return;
   handledPermalink = true;
+  switchTab("laporan", { scrollTop: false });
   if (reportCatFilter !== "all") {
     reportCatFilter = "all";
     renderReports();
@@ -1003,8 +1221,11 @@ function focusPermalinkReport() {
 function loadReports() {
   fetch("/api/laporan").then(r => r.json()).then(list => {
     allReports = list || [];
-    const fabBtn = document.getElementById("fab-reports-btn");
-    if (fabBtn) fabBtn.textContent = "📋 Laporan (" + allReports.length + ")";
+    const navBadge = document.getElementById("nav-reports-badge");
+    if (navBadge) {
+      navBadge.textContent = String(allReports.length);
+      navBadge.hidden = allReports.length === 0;
+    }
     renderReports();
     focusPermalinkReport();
   }).catch(() => { document.getElementById("report-list").innerHTML = "<p class='muted'>Gagal memuat laporan.</p>"; });
@@ -1094,7 +1315,10 @@ function setLocStatus(cls, text, showAdjustBtn = false) {
 }
 
 function scrollToForm() {
-  document.getElementById("lapor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  switchTab("lapor", { scrollTop: false });
+  setTimeout(() => {
+    document.getElementById("lapor-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 60);
 }
 mapDoneBtn.addEventListener("click", () => {
   mapInstruction.classList.remove("show");
@@ -1152,6 +1376,7 @@ function enterMapPinMode(clearCoords = false) {
   if (document.activeElement && typeof document.activeElement.blur === "function") {
     document.activeElement.blur();
   }
+  switchTab("peta", { scrollTop: false });
   // Delay 150ms agar mobile browser selesai menutup picker <select> sebelum scroll.
   setTimeout(() => {
     if (map) map.invalidateSize();
@@ -1372,10 +1597,14 @@ document.getElementById("report-form").addEventListener("submit", async ev => {
     const okSpan = document.createElement("span");
     okSpan.textContent = "✓ Laporan terkirim (status: belum terverifikasi). Terima kasih! ";
     const viewLink = document.createElement("a");
-    viewLink.href = "#laporan-card";
+    viewLink.href = "#laporan";
     viewLink.style.color = "#0b3d66";
     viewLink.style.fontWeight = "700";
-    viewLink.textContent = "Lihat Laporan ↓";
+    viewLink.textContent = "Lihat Daftar Laporan";
+    viewLink.addEventListener("click", e => {
+      e.preventDefault();
+      switchTab("laporan", { scrollTop: true, updateHash: true });
+    });
     msg.append(okSpan, viewLink);
     msg.style.color = "#2e7d32";
 

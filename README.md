@@ -39,6 +39,10 @@ Aplikasi web peringatan dini banjir dan pemantauan bencana hidrometeorologi Kabu
    - Mendukung peran `superadmin` dan `verifikator` untuk mengubah status laporan (`belum terverifikasi`, `terverifikasi`, `surut`, `ditolak`), menambahkan catatan petugas, menghapus laporan/komentar, dan melihat lokasi di Google Maps.
    - Dilengkapi notifikasi pembaruan otomatis tiap 30 detik, penanda laporan baru (`BARU`), penanda laporan lama (`> 24 jam` / `> 72 jam`), serta ekspor data ke format CSV.
 
+6. **Navigasi Responsif (Top Navbar Desktop dan Bottom Navbar Ponsel)**
+   - Tampilan dibagi ke dalam 5 tab terstruktur (**Peta**, **Cuaca**, **Lapor**, **Laporan**, **Info**) untuk memudahkan navigasi tanpa menggulir panjang.
+   - Pada perangkat ponsel (`<= 639px`), bilah navigasi otomatis berpindah menjadi *bottom navbar* tetap dengan tombol **Lapor** menonjol di posisi tengah, sedangkan pada layar laptop/desktop tetap tampil sebagai menu bar di bagian atas.
+
 ## Cakupan Data dan Aturan Risiko
 
 - **5 Kelurahan Risiko Banjir Tinggi:** Kel. Balangnipa, Kel. Biringere, Kel. Bongki, Kel. Lappa (Sinjai Utara), dan Kel. Samataring (Sinjai Timur).
