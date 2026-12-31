@@ -118,7 +118,7 @@ jobs:
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
+          ./gradlew --no-daemon assembleDebug -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
           mkdir -p "${{ github.workspace }}/dist"
           cp app/build/outputs/apk/debug/app-debug.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}-v${{ steps.ver.outputs.version_name }}-debug.apk"
 
@@ -137,7 +137,7 @@ jobs:
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
           export KEYSTORE_PATH=/tmp/release.keystore
-          ./gradlew assembleRelease -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
+          ./gradlew --no-daemon assembleRelease -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
           cp app/build/outputs/apk/release/app-release.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}-v${{ steps.ver.outputs.version_name }}-release.apk"
 
       - name: Cleanup keystore
