@@ -469,6 +469,15 @@ if (window.BASE_PATH) {
       <p class="muted" id="install-hint" hidden></p>
     </div>
 
+    {% if region.apk_url %}
+    <div class="card" id="apk-card" hidden>
+      <h2>Aplikasi Android (APK)</h2>
+      <p class="muted" style="margin-top:0">Unduh aplikasi Android {{ region.app_name }} untuk menerima notifikasi langsung (FCM) saat risiko cuaca naik, ada laporan terverifikasi, atau pengumuman darurat.</p>
+      <a href="{{ region.apk_url }}" target="_blank" rel="noopener" class="layanan-primary" style="display:inline-flex; align-items:center; justify-content:center; width:100%; text-decoration:none;">Unduh APK {{ region.app_name }}</a>
+      <p class="muted" style="margin-bottom:0">Khusus ponsel Android. Saat memasang pertama kali, izinkan pemasangan dari sumber ini di pengaturan Android.</p>
+    </div>
+    {% endif %}
+
     <div class="card">
       <h2>Nomor Darurat</h2>
       <p class="emerg" id="emerg-list"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
@@ -1298,9 +1307,14 @@ function renderAiAnalysis(data) {
 // Tombol pasang PWA: sembunyi di APK Capacitor atau bila sudah terpasang (mode standalone)
 (function () {
   const card = document.getElementById("install-card");
+  const apkCard = document.getElementById("apk-card");
   const btn = document.getElementById("btn-install");
   const hint = document.getElementById("install-hint");
-  const isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  const isNativeApp = !!(window.Capacitor && (
+    (typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform())
+    || (typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() !== "web")
+  ));
+  if (apkCard && !isNativeApp) apkCard.hidden = false;
   if ("serviceWorker" in navigator && !isNativeApp) {
     const swUrl = (window.BASE_PATH || "") + "/sw.js";
     const swScope = (window.BASE_PATH || "") + "/";

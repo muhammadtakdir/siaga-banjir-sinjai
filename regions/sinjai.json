@@ -6,6 +6,7 @@
   "kabupaten_label": "Kabupaten Sinjai",
   "kab_short": "Kab. Sinjai",
   "base_path": "",
+  "apk_url": "https://github.com/muhammadtakdir/siaga-banjir-sinjai/releases/latest/download/siaga-banjir-sinjai.apk",
   "default_port": 8005,
   "openmeteo_ua": "SiagaBanjirSinjai/1.0 (Diskominfo Sinjai)",
   "map_center": [

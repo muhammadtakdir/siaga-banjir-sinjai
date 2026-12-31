@@ -6,6 +6,7 @@
   "kabupaten_label": "Kabupaten Luwu Utara",
   "kab_short": "Kab. Luwu Utara",
   "base_path": "/luwu-utara",
+  "apk_url": "https://github.com/muhammadtakdir/siaga-banjir-sinjai/releases/latest/download/siaga-banjir-luwu-utara.apk",
   "default_port": 8008,
   "openmeteo_ua": "SiagaBanjirLuwuUtara/1.0",
   "map_center": [

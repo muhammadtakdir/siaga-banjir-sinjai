@@ -73,6 +73,8 @@ def _load_region_profile():
     if bp and not bp.startswith("/"):
         bp = "/" + bp
     prof["base_path"] = bp
+    if os.environ.get("APK_URL") is not None:
+        prof["apk_url"] = os.environ.get("APK_URL").strip()
     return prof
 
 

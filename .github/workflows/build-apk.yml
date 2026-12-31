@@ -121,6 +121,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
           mkdir -p "${{ github.workspace }}/dist"
           cp app/build/outputs/apk/debug/app-debug.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}-v${{ steps.ver.outputs.version_name }}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}.apk"
 
       - name: Build Signed Release APK (if keystore secret provided)
         working-directory: mobile/${{ matrix.region }}/android
@@ -139,6 +140,7 @@ jobs:
           export KEYSTORE_PATH=/tmp/release.keystore
           ./gradlew --no-daemon assembleRelease -PversionCode="${{ steps.ver.outputs.version_code }}" -PversionName="${{ steps.ver.outputs.version_name }}"
           cp app/build/outputs/apk/release/app-release.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}-v${{ steps.ver.outputs.version_name }}-release.apk"
+          cp app/build/outputs/apk/release/app-release.apk "${{ github.workspace }}/dist/siaga-banjir-${{ matrix.region }}.apk"
 
       - name: Cleanup keystore
         if: always()
