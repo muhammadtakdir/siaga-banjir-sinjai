@@ -25,11 +25,6 @@ on:
   push:
     tags:
       - "apk-v*"
-    branches:
-      - main
-    paths:
-      - "mobile/**"
-      - ".github/workflows/build-apk.yml"
 
 jobs:
   build-apk:
@@ -37,8 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        region: [sinjai, luwu-utara]
-    if: github.event_name != 'workflow_dispatch' || inputs.region == 'all' || inputs.region == matrix.region
+        region: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.region == 'sinjai' && '["sinjai"]' || github.event_name == 'workflow_dispatch' && inputs.region == 'luwu-utara' && '["luwu-utara"]' || '["sinjai","luwu-utara"]') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
