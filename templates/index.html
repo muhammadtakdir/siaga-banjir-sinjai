@@ -436,6 +436,7 @@ if (window.BASE_PATH) {
         <input type="hidden" id="f-lon" name="lon">
 
         <label for="f-photo">4. Foto &amp; Keterangan (opsional)</label>
+        <button type="button" id="btn-apk-camera" class="photo-pick" hidden style="width:100%; margin-bottom:8px; background:var(--accent); color:#fff; border-color:var(--accent);">📷 Foto Langsung (Kamera Belakang)</button>
         <label class="photo-pick" for="f-photo" id="photo-pick-label">📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)</label>
         <input type="file" id="f-photo" name="photo" class="photo-input-hidden" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
         <div class="muted" id="photo-meta" style="margin-top:4px;"></div>
@@ -2105,6 +2106,7 @@ if (map) {
 // Pratinjau & kompresi foto langsung di HP sebelum diunggah
 const photoInput = document.getElementById("f-photo");
 const photoPickLabel = document.getElementById("photo-pick-label");
+const btnApkCamera = document.getElementById("btn-apk-camera");
 const photoMeta = document.getElementById("photo-meta");
 const photoPreviewWrap = document.getElementById("photo-preview-wrap");
 const photoPreviewImg = document.getElementById("photo-preview-img");
@@ -2112,6 +2114,14 @@ const photoClearBtn = document.getElementById("photo-clear-btn");
 let photoObjUrl = null;
 let compressedPhotoBlob = null;
 let compressingPhoto = false;
+const capCamera = (window.Capacitor && (
+  (typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform())
+  || (typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() !== "web")
+) && window.Capacitor.Plugins && window.Capacitor.Plugins.Camera) ? window.Capacitor.Plugins.Camera : null;
+if (capCamera && btnApkCamera) {
+  btnApkCamera.hidden = false;
+  photoPickLabel.textContent = "🖼️ Pilih Foto dari Galeri";
+}
 
 function fmtBytes(n) {
   if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
@@ -2174,26 +2184,27 @@ function clearPhotoPreview() {
   photoPreviewWrap.classList.remove("show");
   photoMeta.textContent = "";
   photoMeta.style.color = "";
-  photoPickLabel.textContent = "📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)";
+  photoPickLabel.textContent = capCamera
+    ? "🖼️ Pilih Foto dari Galeri"
+    : "📷 Ambil Foto / Pilih dari Galeri (dikompres otomatis di HP)";
 }
 
-photoInput.addEventListener("change", async () => {
+async function handlePhotoBlob(fileOrBlob) {
   if (photoObjUrl) { URL.revokeObjectURL(photoObjUrl); photoObjUrl = null; }
   compressedPhotoBlob = null;
-  const f = photoInput.files && photoInput.files[0];
-  if (!f) { clearPhotoPreview(); return; }
+  if (!fileOrBlob) { clearPhotoPreview(); return; }
 
   compressingPhoto = true;
   document.getElementById("submit-btn").disabled = true;
   photoMeta.textContent = "⏳ Mengompres foto di HP agar cepat terkirim…";
   photoMeta.style.color = "#0b3d66";
   try {
-    const res = await compressPhotoClient(f);
+    const res = await compressPhotoClient(fileOrBlob);
     compressedPhotoBlob = res.blob;
     photoObjUrl = URL.createObjectURL(res.blob);
     photoPreviewImg.src = photoObjUrl;
     photoPreviewWrap.classList.add("show");
-    photoPickLabel.textContent = "📷 Ganti Foto";
+    photoPickLabel.textContent = capCamera ? "🖼️ Ganti dari Galeri" : "📷 Ganti Foto";
     photoMeta.textContent = "✓ Siap kirim: " + fmtBytes(res.finalBytes) + " (dari " + fmtBytes(res.origBytes) + ")";
     photoMeta.style.color = "#2e7d32";
   } catch (err) {
@@ -2204,7 +2215,51 @@ photoInput.addEventListener("change", async () => {
     compressingPhoto = false;
     document.getElementById("submit-btn").disabled = false;
   }
+}
+
+photoInput.addEventListener("change", () => {
+  const f = photoInput.files && photoInput.files[0];
+  handlePhotoBlob(f);
 });
+
+if (capCamera && btnApkCamera) {
+  btnApkCamera.addEventListener("click", async () => {
+    try {
+      if (typeof capCamera.checkPermissions === "function") {
+        let perm = await capCamera.checkPermissions();
+        if (perm && perm.camera !== "granted" && typeof capCamera.requestPermissions === "function") {
+          perm = await capCamera.requestPermissions({ permissions: ["camera"] });
+        }
+        if (perm && perm.camera === "denied") {
+          photoMeta.textContent = "Izin kamera ditolak. Aktifkan izin kamera di pengaturan Android atau pilih foto dari galeri.";
+          photoMeta.style.color = "#c62828";
+          return;
+        }
+      }
+      const photo = await capCamera.getPhoto({
+        source: "CAMERA",
+        direction: "REAR",
+        resultType: "base64",
+        quality: 85,
+        width: 1600,
+        correctOrientation: true,
+        allowEditing: false,
+        saveToGallery: false,
+      });
+      if (!photo || !photo.base64String) return;
+      const binStr = atob(photo.base64String);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "image/" + (photo.format || "jpeg") });
+      await handlePhotoBlob(blob);
+    } catch (err) {
+      const msg = String((err && err.message) || err || "").toLowerCase();
+      if (msg.includes("cancel")) return;
+      photoMeta.textContent = "Gagal membuka kamera: " + ((err && err.message) || "coba pilih dari galeri.");
+      photoMeta.style.color = "#c62828";
+    }
+  });
+}
 photoClearBtn.addEventListener("click", clearPhotoPreview);
 
 document.getElementById("report-form").addEventListener("submit", async ev => {
