@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel Admin — Siaga Banjir Sinjai</title>
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<title>Panel Admin — {{ region.app_name }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ base_path }}/static/favicon.svg">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #f2f5f7; line-height: 1.45; }
@@ -19,11 +19,11 @@
   .card h2 { margin: 0 0 10px; font-size: 17px; }
   .muted { color: #5a6b7a; font-size: 13px; }
   label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
-  input[type=text], input[type=password], select { width: 100%; padding: 10px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 15px; background: #fff; }
+  input[type=text], input[type=password], input[type=url], input[type=number], select, textarea { width: 100%; padding: 10px; border: 1px solid #b9c6cf; border-radius: 6px; font-size: 15px; background: #fff; font-family: inherit; }
   button { background: #0b3d66; color: #fff; border: none; border-radius: 6px; padding: 9px 14px; font-size: 14px; cursor: pointer; min-height: 40px; }
   button:disabled { opacity: .6; cursor: wait; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tab-btn { background: #fff; color: #0b3d66; border: 1px solid #b9c6cf; font-weight: 600; flex: 1; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn { background: #fff; color: #0b3d66; border: 1px solid #b9c6cf; font-weight: 600; flex: 1; min-width: 120px; }
   .tab-btn.active { background: #0b3d66; color: #fff; border-color: #0b3d66; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .f-chip { background: #fff; color: #1c2733; border: 1px solid #c8d3da; border-radius: 20px; padding: 6px 12px; font-size: 13px; min-height: 36px; }
@@ -66,17 +66,39 @@
   .user-row { border-top: 1px solid #e4e9ed; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .user-row:first-of-type { border-top: none; }
   .msg { margin-top: 8px; font-size: 13px; }
+  .push-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+  .push-stat-box { background: #f8fafb; border: 1px solid #dbe3e8; border-radius: 8px; padding: 10px 12px; }
+  .push-stat-num { font-size: 20px; font-weight: 700; color: #0b3d66; }
+  .push-wilayah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; margin: 8px 0; }
+  .push-wilayah-grid label { display: flex; gap: 8px; align-items: center; margin: 0; font-weight: 400; font-size: 13px; cursor: pointer; }
+  .push-wilayah-grid input { width: auto; }
 </style>
+<script>
+window.BASE_PATH = {{ base_path | tojson }};
+if (window.BASE_PATH) {
+  if (location.pathname === window.BASE_PATH) {
+    location.replace(location.pathname + "/" + location.search + location.hash);
+  }
+  if (location.pathname === window.BASE_PATH + "/admin/") {
+    location.replace(window.BASE_PATH + "/admin" + location.search + location.hash);
+  }
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (url, opts) => {
+    if (typeof url === "string" && url.startsWith("/api/")) url = window.BASE_PATH + url;
+    return _fetch(url, opts);
+  };
+}
+</script>
 </head>
 <body>
 <header>
   <div class="hdr-row">
     <div>
-      <h1>🛡️ Panel Admin Siaga Banjir</h1>
+      <h1>🛡️ Panel Admin {{ region.app_name }}</h1>
       <div class="sub" id="hdr-sub">{% if admin %}{{ admin.name }} ({{ admin.role }}){% else %}Login Petugas / Verifikator{% endif %}</div>
     </div>
     <div class="hdr-actions">
-      <a class="hdr-link" href="/">Peta Publik</a>
+      <a class="hdr-link" href="{{ base_path }}/">Peta Publik</a>
       <button type="button" class="hdr-btn" id="logout-btn" style="display:{% if admin %}inline-flex{% else %}none{% endif %}">Keluar</button>
     </div>
   </div>
@@ -99,7 +121,10 @@
   <div id="app-view" style="display:{% if admin %}block{% else %}none{% endif %};">
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="reports">Laporan Warga</button>
+      <button type="button" class="tab-btn" data-tab="evakuasi">Titik Evakuasi</button>
+      <button type="button" class="tab-btn" data-tab="push">Siaran &amp; Push</button>
       <button type="button" class="tab-btn" data-tab="account">Akun &amp; Keamanan</button>
+      <button type="button" class="tab-btn" data-tab="ai" id="tab-btn-ai" style="display:{% if admin and admin.role == 'superadmin' %}block{% else %}none{% endif %};">Pengaturan AI</button>
     </div>
 
     <section id="tab-reports">
@@ -129,6 +154,95 @@
         </div>
       </div>
       <div id="admin-report-list"></div>
+    </section>
+
+    <section id="tab-evakuasi" style="display:none;">
+      <div class="card">
+        <h2>Titik Evakuasi Resmi</h2>
+        <p class="muted">Hanya titik yang <b>terverifikasi</b> dan <b>aktif</b> yang tampil di peta publik dan disebut asisten AI. Isi hanya dari data resmi BPBD/dinas — jangan mengarang titik evakuasi. Selama belum ada data resmi, biarkan kosong; aplikasi menampilkan keterangan jujur ke warga.</p>
+        <form id="evac-form">
+          <input type="hidden" id="ev-id">
+          <label for="ev-name">Nama titik (mis. Gedung Serbaguna …)</label>
+          <input type="text" id="ev-name" maxlength="120" required>
+          <label for="ev-kecamatan">Kecamatan</label>
+          <input type="text" id="ev-kecamatan" maxlength="80">
+          <label for="ev-lat">Lintang (lat, mis. -5.118152)</label>
+          <input type="text" id="ev-lat" inputmode="decimal" required>
+          <label for="ev-lon">Bujur (lon, mis. 120.257795)</label>
+          <input type="text" id="ev-lon" inputmode="decimal" required>
+          <label for="ev-capacity">Kapasitas (orang, boleh kosong)</label>
+          <input type="number" id="ev-capacity" min="0">
+          <label for="ev-facilities">Fasilitas (dapur umum, MCK, posko kesehatan, …)</label>
+          <input type="text" id="ev-facilities" maxlength="300">
+          <label for="ev-source">Sumber data (mis. BPBD {{ region.region_name }}, surat/data tanggal …)</label>
+          <input type="text" id="ev-source" maxlength="200">
+          <label for="ev-notes">Catatan</label>
+          <input type="text" id="ev-notes" maxlength="500">
+          <label style="display:flex; gap:8px; align-items:center; margin-top:12px;">
+            <input type="checkbox" id="ev-verified"> Terverifikasi resmi (boleh tampil ke warga)
+          </label>
+          <label style="display:flex; gap:8px; align-items:center;">
+            <input type="checkbox" id="ev-active" checked> Aktif
+          </label>
+          <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+            <button type="submit" id="ev-save">Simpan Titik Evakuasi</button>
+            <button type="button" id="ev-cancel" class="btn-sec" style="display:none;">Batal Edit</button>
+          </div>
+          <div id="ev-msg" class="msg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Daftar Titik Evakuasi</h2>
+        <div id="evac-list" class="muted">Memuat…</div>
+      </div>
+    </section>
+
+    <section id="tab-push" style="display:none;">
+      <div class="card">
+        <h2>Status Pelanggan &amp; Kanal Notifikasi</h2>
+        <div class="push-stat-grid">
+          <div class="push-stat-box">
+            <div class="muted">Web Push (PWA/Browser)</div>
+            <div class="push-stat-num" id="ps-web">—</div>
+          </div>
+          <div class="push-stat-box">
+            <div class="muted">APK Android (FCM)</div>
+            <div class="push-stat-num" id="ps-fcm">—</div>
+          </div>
+        </div>
+        <p class="muted" id="ps-status">Memuat status kanal notifikasi…</p>
+      </div>
+
+      <div class="card">
+        <h2>Kirim Siaran / Pengumuman Darurat</h2>
+        <p class="muted">Mengirim notifikasi langsung ke pengguna Web Push &amp; APK Android sesuai pilihan wilayah. Gunakan hanya untuk informasi penting atau peringatan resmi.</p>
+        <form id="broadcast-form">
+          <label for="bc-severity">Tingkat Siaran</label>
+          <select id="bc-severity">
+            <option value="info">Info</option>
+            <option value="waspada" selected>Waspada</option>
+            <option value="darurat">Darurat</option>
+          </select>
+          <label for="bc-title">Judul Notifikasi (3–80 karakter)</label>
+          <input type="text" id="bc-title" maxlength="80" placeholder="Mis. Peringatan Kenaikan Debit Sungai" required>
+          <label for="bc-body">Isi Pesan (5–280 karakter)</label>
+          <textarea id="bc-body" rows="3" maxlength="280" placeholder="Tulis pesan singkat dan tindakan warga yang disarankan…" required></textarea>
+          <label style="margin-top:12px;">Target Wilayah</label>
+          <label style="font-weight:400; margin:4px 0;"><input type="checkbox" id="bc-all" checked style="width:auto;"> Kirim ke semua wilayah yang terdaftar</label>
+          <div id="bc-wilayah-box" class="push-wilayah-grid" style="display:none;">
+            {% for p in bmkg_points %}
+            <label><input type="checkbox" class="bc-wilayah-cb" value="{{ p.adm4 }}"> {{ p.name }}</label>
+            {% endfor %}
+          </div>
+          <button type="submit" id="bc-send-btn" style="margin-top:12px; background:#c62828;">Kirim Notifikasi</button>
+          <div id="bc-msg" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Riwayat Siaran Terakhir</h2>
+        <div id="bc-logs" class="muted">Memuat…</div>
+      </div>
     </section>
 
     <section id="tab-account" style="display:none;">
@@ -167,6 +281,46 @@
             <div id="add-user-msg" class="msg"></div>
           </form>
         </div>
+      </div>
+    </section>
+
+    <section id="tab-ai" style="display:none;">
+      <div class="card">
+        <h2>Pengaturan API &amp; Model AI</h2>
+        <p class="muted">Dipakai untuk Analisa Cuaca AI dan Asisten AI. Pengaturan di sini didahulukan; bila kosong, aplikasi memakai kunci bersama dari konfigurasi server. API key tersimpan di server (berkas khusus, tidak ditampilkan kembali dan tidak masuk backup). Kosongkan kolom API key bila tidak ingin mengubahnya.</p>
+        <div id="ai-env-info" class="muted" style="margin-bottom:10px;">Memuat…</div>
+        <form id="ai-form">
+          <label for="ai-base-url">Base URL API utama (https, format OpenAI-compatible)</label>
+          <input type="url" id="ai-base-url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" maxlength="300">
+          <label for="ai-model">Model utama (boleh beberapa, pisahkan koma — dicoba berurutan)</label>
+          <input type="text" id="ai-model" placeholder="gemini-3.5-flash-lite" maxlength="300">
+          <label for="ai-api-key">API Key utama</label>
+          <input type="password" id="ai-api-key" placeholder="Kosongkan bila tidak diubah" maxlength="500" autocomplete="new-password">
+          <label style="font-weight:400;"><input type="checkbox" id="ai-hapus-key" style="width:auto;"> Hapus API key utama tersimpan</label>
+          <label for="ai-fb-base-url" style="margin-top:14px;">Base URL API cadangan (opsional)</label>
+          <input type="url" id="ai-fb-base-url" maxlength="300">
+          <label for="ai-fb-model">Model cadangan</label>
+          <input type="text" id="ai-fb-model" maxlength="300">
+          <label for="ai-fb-api-key">API Key cadangan</label>
+          <input type="password" id="ai-fb-api-key" placeholder="Kosongkan bila tidak diubah" maxlength="500" autocomplete="new-password">
+          <label style="font-weight:400;"><input type="checkbox" id="ai-fb-hapus-key" style="width:auto;"> Hapus API key cadangan tersimpan</label>
+          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="submit" id="ai-save-btn">Simpan Pengaturan</button>
+            <button type="button" id="ai-test-btn">Uji Koneksi AI</button>
+          </div>
+          <div id="ai-msg" class="msg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Nomor Darurat</h2>
+        <p class="muted">Nomor ini tampil di tab Info aplikasi dan dipakai jawaban asisten. Ubah, tambah, atau hapus baris lalu simpan. Maksimal 10 nomor.</p>
+        <div id="emerg-rows"></div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="emerg-add-btn">+ Tambah Nomor</button>
+          <button type="button" id="emerg-save-btn">Simpan Nomor Darurat</button>
+        </div>
+        <div id="emerg-msg" class="msg"></div>
       </div>
     </section>
   </div>
@@ -218,8 +372,8 @@ updateSoundBtn();
 function updateCsvLinks() {
   const verif = document.getElementById("csv-verif-link");
   const flt = document.getElementById("csv-filter-link");
-  if (verif) verif.href = "/api/admin/reports.csv?status=terverifikasi&category=" + encodeURIComponent(currentCategory);
-  if (flt) flt.href = "/api/admin/reports.csv?status=" + encodeURIComponent(currentFilter) + "&category=" + encodeURIComponent(currentCategory);
+  if (verif) verif.href = (window.BASE_PATH || "") + "/api/admin/reports.csv?status=terverifikasi&category=" + encodeURIComponent(currentCategory);
+  if (flt) flt.href = (window.BASE_PATH || "") + "/api/admin/reports.csv?status=" + encodeURIComponent(currentFilter) + "&category=" + encodeURIComponent(currentCategory);
 }
 
 function fmtWita(iso) {
@@ -278,6 +432,7 @@ function showApp(admin) {
   document.getElementById("logout-btn").style.display = "inline-flex";
   document.getElementById("hdr-sub").textContent = admin.name + " (" + admin.role + ")";
   document.getElementById("users-section").style.display = admin.role === "superadmin" ? "block" : "none";
+  document.getElementById("tab-btn-ai").style.display = admin.role === "superadmin" ? "block" : "none";
   loadAdminReports(false);
   if (admin.role === "superadmin") loadUsers();
   if (pollTimer) clearInterval(pollTimer);
@@ -295,11 +450,156 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.classList.add("active");
     const tab = btn.dataset.tab;
     document.getElementById("tab-reports").style.display = tab === "reports" ? "block" : "none";
+    document.getElementById("tab-evakuasi").style.display = tab === "evakuasi" ? "block" : "none";
+    document.getElementById("tab-push").style.display = tab === "push" ? "block" : "none";
     document.getElementById("tab-account").style.display = tab === "account" ? "block" : "none";
+    document.getElementById("tab-ai").style.display = tab === "ai" ? "block" : "none";
+    if (tab === "ai") { loadAiSettings(); loadEmergencyNumbers(); }
+    if (tab === "evakuasi") loadEvacuationAdmin();
+    if (tab === "push") loadPushStats();
     if (tab === "account" && CURRENT_ADMIN && CURRENT_ADMIN.role === "superadmin") {
       loadUsers();
     }
   });
+});
+
+
+// Pengaturan AI (superadmin)
+async function loadAiSettings() {
+  const info = document.getElementById("ai-env-info");
+  try {
+    const d = await apiFetch("/api/admin/ai-settings");
+    document.getElementById("ai-base-url").value = d.base_url || "";
+    document.getElementById("ai-model").value = d.model || "";
+    document.getElementById("ai-fb-base-url").value = d.fallback_base_url || "";
+    document.getElementById("ai-fb-model").value = d.fallback_model || "";
+    document.getElementById("ai-api-key").placeholder = d.has_api_key
+      ? "Sudah tersimpan — kosongkan bila tidak diubah" : "Belum tersimpan";
+    document.getElementById("ai-fb-api-key").placeholder = d.has_fallback_api_key
+      ? "Sudah tersimpan — kosongkan bila tidak diubah" : "Belum tersimpan";
+    info.textContent = "Kunci bersama server: utama " + (d.env_utama_terisi ? "terisi" : "kosong")
+      + ", cadangan " + (d.env_cadangan_terisi ? "terisi" : "kosong")
+      + ". Pengaturan admin di bawah ini didahulukan bila terisi.";
+  } catch (e) {
+    info.textContent = "Gagal memuat pengaturan AI.";
+  }
+}
+document.getElementById("ai-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = document.getElementById("ai-msg");
+  const btn = document.getElementById("ai-save-btn");
+  btn.disabled = true; msg.textContent = "Menyimpan…"; msg.style.color = "#5a6b7a";
+  try {
+    const d = await apiFetch("/api/admin/ai-settings", {
+      method: "POST",
+      body: JSON.stringify({
+        base_url: document.getElementById("ai-base-url").value.trim(),
+        model: document.getElementById("ai-model").value.trim(),
+        api_key: document.getElementById("ai-api-key").value.trim(),
+        hapus_api_key: document.getElementById("ai-hapus-key").checked,
+        fallback_base_url: document.getElementById("ai-fb-base-url").value.trim(),
+        fallback_model: document.getElementById("ai-fb-model").value.trim(),
+        fallback_api_key: document.getElementById("ai-fb-api-key").value.trim(),
+        fallback_hapus_api_key: document.getElementById("ai-fb-hapus-key").checked
+      })
+    });
+    if (d && d.ok) {
+      msg.textContent = "Pengaturan AI tersimpan. Berlaku pada analisa/asisten berikutnya.";
+      msg.style.color = "#1a7f37";
+      document.getElementById("ai-api-key").value = "";
+      document.getElementById("ai-fb-api-key").value = "";
+      document.getElementById("ai-hapus-key").checked = false;
+      document.getElementById("ai-fb-hapus-key").checked = false;
+      loadAiSettings();
+    } else {
+      msg.textContent = (d && d.error) || "Gagal menyimpan.";
+      msg.style.color = "#b3261e";
+    }
+  } catch (e) {
+    msg.textContent = "Gagal menyimpan pengaturan AI.";
+    msg.style.color = "#b3261e";
+  } finally { btn.disabled = false; }
+});
+document.getElementById("ai-test-btn").addEventListener("click", async () => {
+  const msg = document.getElementById("ai-msg");
+  const btn = document.getElementById("ai-test-btn");
+  btn.disabled = true; msg.textContent = "Menguji koneksi AI…"; msg.style.color = "#5a6b7a";
+  try {
+    const d = await apiFetch("/api/admin/ai-settings/test", { method: "POST", body: "{}" });
+    if (d && d.hasil) {
+      msg.textContent = d.hasil.map(h => h.provider + " (" + h.model + "): "
+        + (h.ok ? "OK" : "gagal, status " + h.status)).join(" · ");
+      msg.style.color = d.ok ? "#1a7f37" : "#b3261e";
+    } else {
+      msg.textContent = (d && d.error) || "Uji koneksi gagal.";
+      msg.style.color = "#b3261e";
+    }
+  } catch (e) {
+    msg.textContent = "Uji koneksi gagal.";
+    msg.style.color = "#b3261e";
+  } finally { btn.disabled = false; }
+});
+
+
+// Nomor darurat (superadmin)
+function emergRow(item) {
+  const wrap = document.createElement("div");
+  wrap.className = "emerg-row";
+  wrap.style.cssText = "display:grid;grid-template-columns:1fr 130px 1fr auto;gap:8px;margin-bottom:8px;";
+  const nama = document.createElement("input");
+  nama.placeholder = "Nama (mis. Damkar)"; nama.maxLength = 60;
+  nama.value = item.nama || ""; nama.className = "emerg-nama";
+  const nomor = document.createElement("input");
+  nomor.placeholder = "Nomor"; nomor.maxLength = 20;
+  nomor.value = item.nomor || ""; nomor.className = "emerg-nomor";
+  const ket = document.createElement("input");
+  ket.placeholder = "Keterangan (opsional)"; ket.maxLength = 120;
+  ket.value = item.keterangan || ""; ket.className = "emerg-ket";
+  const del = document.createElement("button");
+  del.type = "button"; del.textContent = "Hapus";
+  del.addEventListener("click", () => wrap.remove());
+  wrap.append(nama, nomor, ket, del);
+  return wrap;
+}
+async function loadEmergencyNumbers() {
+  const box = document.getElementById("emerg-rows");
+  if (!box) return;
+  try {
+    const d = await apiFetch("/api/nomor-darurat");
+    box.innerHTML = "";
+    (d.items || []).forEach(x => box.appendChild(emergRow(x)));
+  } catch (e) { /* biarkan kosong */ }
+}
+document.getElementById("emerg-add-btn").addEventListener("click", () => {
+  const box = document.getElementById("emerg-rows");
+  if (box.children.length >= 10) return;
+  box.appendChild(emergRow({}));
+});
+document.getElementById("emerg-save-btn").addEventListener("click", async () => {
+  const msg = document.getElementById("emerg-msg");
+  const btn = document.getElementById("emerg-save-btn");
+  const items = Array.from(document.querySelectorAll(".emerg-row")).map(r => ({
+    nama: r.querySelector(".emerg-nama").value.trim(),
+    nomor: r.querySelector(".emerg-nomor").value.trim(),
+    keterangan: r.querySelector(".emerg-ket").value.trim()
+  })).filter(x => x.nama || x.nomor);
+  btn.disabled = true; msg.textContent = "Menyimpan…"; msg.style.color = "#5a6b7a";
+  try {
+    const d = await apiFetch("/api/admin/nomor-darurat", {
+      method: "POST", body: JSON.stringify({ items })
+    });
+    if (d && d.ok) {
+      msg.textContent = "Nomor darurat tersimpan dan langsung tampil di aplikasi.";
+      msg.style.color = "#1a7f37";
+      loadEmergencyNumbers();
+    } else {
+      msg.textContent = (d && d.error) || "Gagal menyimpan.";
+      msg.style.color = "#b3261e";
+    }
+  } catch (e) {
+    msg.textContent = "Gagal menyimpan nomor darurat.";
+    msg.style.color = "#b3261e";
+  } finally { btn.disabled = false; }
 });
 
 // Login & Logout
@@ -728,6 +1028,196 @@ document.getElementById("add-user-form").addEventListener("submit", async ev => 
 if (CURRENT_ADMIN) {
   showApp(CURRENT_ADMIN);
 }
+
+// --- Kelola titik evakuasi resmi ---
+let evacItemsCache = [];
+async function loadEvacuationAdmin() {
+  const list = document.getElementById("evac-list");
+  try {
+    const data = await apiFetch("/api/admin/evakuasi");
+    evacItemsCache = data.items || [];
+    list.innerHTML = "";
+    if (!evacItemsCache.length) {
+      list.textContent = "Belum ada titik evakuasi. Data resmi BPBD belum masuk — peta publik menampilkan keterangan itu apa adanya.";
+      return;
+    }
+    evacItemsCache.forEach(function (ev) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #e3ebf1; flex-wrap:wrap;";
+      const info = document.createElement("div");
+      const title = document.createElement("b");
+      title.textContent = ev.name;
+      const detail = document.createElement("div");
+      detail.className = "muted";
+      detail.style.fontSize = "12px";
+      detail.textContent = [ev.kecamatan, ev.lat + ", " + ev.lon,
+        ev.capacity ? "kapasitas ±" + ev.capacity : null,
+        ev.source ? "sumber: " + ev.source : null,
+        ev.is_verified ? "✓ terverifikasi" : "belum terverifikasi",
+        ev.is_active ? "aktif" : "nonaktif"].filter(Boolean).join(" · ");
+      info.append(title, detail);
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex; gap:6px;";
+      const editBtn = document.createElement("button");
+      editBtn.type = "button"; editBtn.className = "btn-sm btn-sec"; editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", function () { fillEvacForm(ev); });
+      const delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "btn-sm"; delBtn.textContent = "Hapus";
+      delBtn.style.background = "#c62828";
+      delBtn.addEventListener("click", async function () {
+        if (!confirm("Hapus titik evakuasi \"" + ev.name + "\"?")) return;
+        delBtn.disabled = true;
+        try {
+          await apiFetch("/api/admin/evakuasi/" + ev.id, { method: "DELETE" });
+          loadEvacuationAdmin();
+        } catch (err) {
+          alert(err.message || "Gagal menghapus.");
+          delBtn.disabled = false;
+        }
+      });
+      btns.append(editBtn, delBtn);
+      row.append(info, btns);
+      list.appendChild(row);
+    });
+  } catch (err) {
+    list.textContent = "Gagal memuat daftar titik evakuasi.";
+  }
+}
+function fillEvacForm(ev) {
+  document.getElementById("ev-id").value = ev.id;
+  document.getElementById("ev-name").value = ev.name || "";
+  document.getElementById("ev-kecamatan").value = ev.kecamatan || "";
+  document.getElementById("ev-lat").value = ev.lat;
+  document.getElementById("ev-lon").value = ev.lon;
+  document.getElementById("ev-capacity").value = ev.capacity || "";
+  document.getElementById("ev-facilities").value = ev.facilities || "";
+  document.getElementById("ev-source").value = ev.source || "";
+  document.getElementById("ev-notes").value = ev.notes || "";
+  document.getElementById("ev-verified").checked = !!ev.is_verified;
+  document.getElementById("ev-active").checked = !!ev.is_active;
+  document.getElementById("ev-save").textContent = "Simpan Perubahan";
+  document.getElementById("ev-cancel").style.display = "inline-block";
+  document.getElementById("ev-name").focus();
+}
+function resetEvacForm() {
+  document.getElementById("evac-form").reset();
+  document.getElementById("ev-id").value = "";
+  document.getElementById("ev-active").checked = true;
+  document.getElementById("ev-save").textContent = "Simpan Titik Evakuasi";
+  document.getElementById("ev-cancel").style.display = "none";
+}
+document.getElementById("ev-cancel").addEventListener("click", resetEvacForm);
+document.getElementById("evac-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  const msg = document.getElementById("ev-msg");
+  const btn = document.getElementById("ev-save");
+  const id = document.getElementById("ev-id").value;
+  const payload = {
+    name: document.getElementById("ev-name").value,
+    kecamatan: document.getElementById("ev-kecamatan").value,
+    lat: document.getElementById("ev-lat").value,
+    lon: document.getElementById("ev-lon").value,
+    capacity: document.getElementById("ev-capacity").value,
+    facilities: document.getElementById("ev-facilities").value,
+    source: document.getElementById("ev-source").value,
+    notes: document.getElementById("ev-notes").value,
+    is_verified: document.getElementById("ev-verified").checked,
+    is_active: document.getElementById("ev-active").checked,
+  };
+  btn.disabled = true;
+  msg.textContent = "Menyimpan…"; msg.style.color = "#5a6b7a";
+  try {
+    await apiFetch(id ? "/api/admin/evakuasi/" + id : "/api/admin/evakuasi", {
+      method: "POST", body: JSON.stringify(payload),
+    });
+    msg.textContent = "Tersimpan."; msg.style.color = "#2e7d32";
+    resetEvacForm();
+    loadEvacuationAdmin();
+  } catch (err) {
+    msg.textContent = err.message || "Gagal menyimpan."; msg.style.color = "#c62828";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// --- Siaran & Push Admin ---
+async function loadPushStats() {
+  const statusEl = document.getElementById("ps-status");
+  const logsEl = document.getElementById("bc-logs");
+  try {
+    const d = await apiFetch("/api/admin/push-stats");
+    document.getElementById("ps-web").textContent = d.web_subscribers;
+    document.getElementById("ps-fcm").textContent = d.fcm_devices;
+    const fcmInfo = d.fcm_ready
+      ? "FCM APK aktif (project: " + d.fcm_project_id + ")"
+      : "FCM APK belum aktif — taruh file Service Account JSON di " + d.fcm_sa_path;
+    const vapidInfo = d.vapid_ready ? "VAPID Web Push aktif" : "VAPID belum tersedia";
+    statusEl.textContent = vapidInfo + " · " + fcmInfo;
+    logsEl.innerHTML = "";
+    if (!d.logs || !d.logs.length) {
+      logsEl.textContent = "Belum ada riwayat siaran.";
+      return;
+    }
+    d.logs.forEach(function (l) {
+      const row = document.createElement("div");
+      row.style.cssText = "padding:8px 0; border-bottom:1px solid #e3ebf1;";
+      const head = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = "[" + l.severity.toUpperCase() + "] " + l.title;
+      head.appendChild(b);
+      const bodyP = document.createElement("div");
+      bodyP.textContent = l.body;
+      const meta = document.createElement("div");
+      meta.className = "muted";
+      meta.style.fontSize = "12px";
+      meta.textContent = l.wilayah + " · Web: " + l.web_sent + " · APK: " + l.fcm_sent
+        + " · oleh @" + l.admin_username + " · " + fmtWita(l.created_at);
+      row.append(head, bodyP, meta);
+      logsEl.appendChild(row);
+    });
+  } catch (err) {
+    statusEl.textContent = "Gagal memuat status notifikasi.";
+  }
+}
+document.getElementById("bc-all").addEventListener("change", function (ev) {
+  document.getElementById("bc-wilayah-box").style.display = ev.target.checked ? "none" : "grid";
+});
+document.getElementById("broadcast-form").addEventListener("submit", async function (ev) {
+  ev.preventDefault();
+  const msg = document.getElementById("bc-msg");
+  const btn = document.getElementById("bc-send-btn");
+  const allChecked = document.getElementById("bc-all").checked;
+  const wilayah = allChecked ? "all" : Array.from(document.querySelectorAll(".bc-wilayah-cb:checked")).map(c => c.value);
+  if (wilayah !== "all" && !wilayah.length) {
+    msg.textContent = "Pilih minimal satu wilayah atau centang Semua wilayah.";
+    msg.style.color = "#c62828";
+    return;
+  }
+  if (!confirm("Kirim notifikasi siaran ini sekarang?")) return;
+  btn.disabled = true;
+  msg.textContent = "Mengirim siaran…"; msg.style.color = "#5a6b7a";
+  try {
+    const res = await apiFetch("/api/admin/broadcast", {
+      method: "POST",
+      body: JSON.stringify({
+        severity: document.getElementById("bc-severity").value,
+        title: document.getElementById("bc-title").value.trim(),
+        body: document.getElementById("bc-body").value.trim(),
+        wilayah: wilayah,
+      }),
+    });
+    msg.textContent = "Siaran dikirim ke antrean (Web: " + res.queued_web + ", APK: " + res.queued_fcm + ").";
+    msg.style.color = "#2e7d32";
+    document.getElementById("bc-title").value = "";
+    document.getElementById("bc-body").value = "";
+    setTimeout(loadPushStats, 1200);
+  } catch (err) {
+    msg.textContent = err.message || "Gagal mengirim siaran.";
+    msg.style.color = "#c62828";
+  } finally {
+    btn.disabled = false;
+  }
+});
 </script>
 </body>
 </html>

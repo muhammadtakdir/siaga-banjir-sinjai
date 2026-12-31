@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Siaga Banjir Sinjai</string>
+    <string name="title_activity_main">Siaga Banjir Sinjai</string>
+    <string name="package_name">id.sinjaikab.siagabanjir</string>
+    <string name="custom_url_scheme">id.sinjaikab.siagabanjir</string>
+</resources>

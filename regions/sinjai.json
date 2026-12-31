@@ -1,0 +1,228 @@
+{
+  "slug": "sinjai",
+  "app_name": "Siaga Banjir Sinjai",
+  "short_name": "Siaga Banjir",
+  "region_name": "Sinjai",
+  "kabupaten_label": "Kabupaten Sinjai",
+  "kab_short": "Kab. Sinjai",
+  "base_path": "",
+  "default_port": 8005,
+  "openmeteo_ua": "SiagaBanjirSinjai/1.0 (Diskominfo Sinjai)",
+  "map_center": [
+    -5.12,
+    120.25
+  ],
+  "map_zoom": 12,
+  "bbox": {
+    "lat_min": -5.45,
+    "lat_max": -4.95,
+    "lon_min": 119.85,
+    "lon_max": 120.55
+  },
+  "points": [
+    {
+      "id": "balangnipa",
+      "name": "Kel. Balangnipa",
+      "kecamatan": "Sinjai Utara",
+      "lat": -5.1181523595,
+      "lon": 120.2577949679,
+      "risk": "TINGGI",
+      "adm4": "73.07.05.1003",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Banjir Juli 2026 (air 40 cm–1 m); luapan Sungai Tangka."
+    },
+    {
+      "id": "biringere",
+      "name": "Kel. Biringere",
+      "kecamatan": "Sinjai Utara",
+      "lat": -5.1289169376,
+      "lon": 120.2421170671,
+      "risk": "TINGGI",
+      "adm4": "73.07.05.1001",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Banjir Juli 2026; lokasi pengungsian banjir bandang Nov 2026."
+    },
+    {
+      "id": "bongki",
+      "name": "Kel. Bongki",
+      "kecamatan": "Sinjai Utara",
+      "lat": -5.107379597,
+      "lon": 120.246023676,
+      "risk": "TINGGI",
+      "adm4": "73.07.05.1005",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Banjir Juli 2026; luapan Sungai Tangka + anak Sungai Bontompare."
+    },
+    {
+      "id": "lappa",
+      "name": "Kel. Lappa",
+      "kecamatan": "Sinjai Utara",
+      "lat": -5.1189523622,
+      "lon": 120.2741297097,
+      "risk": "TINGGI",
+      "adm4": "73.07.05.1004",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Langganan banjir; Cappa Ujung & Kompleks PPI Lappa terendam (Juni 2017); halaman Kantor Kelurahan Lappa pernah setinggi lutut orang dewasa."
+    },
+    {
+      "id": "samataring",
+      "name": "Kel. Samataring",
+      "kecamatan": "Sinjai Timur",
+      "lat": -5.141798543,
+      "lon": 120.2581673207,
+      "risk": "TINGGI",
+      "adm4": "73.07.03.1001",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Bahaya banjir kelas tinggi Sungai Mangottong di Sinjai Timur (studi 2013); banjir besar 2006 dari luapan sungai ini."
+    },
+    {
+      "id": "sudirman",
+      "name": "Jl. Jenderal Sudirman",
+      "kecamatan": "Kota Sinjai",
+      "lat": -5.12,
+      "lon": 120.251,
+      "risk": "Langganan genangan",
+      "adm4": null,
+      "kind": "jalan",
+      "approx": true,
+      "hazard_group": "banjir",
+      "evidence": "Ruas jalan langganan genangan (Media Center Sinjai / laporan warga). Titik perkiraan."
+    },
+    {
+      "id": "tondong",
+      "name": "Jl. Tondong",
+      "kecamatan": "Kota Sinjai",
+      "lat": -5.125,
+      "lon": 120.245,
+      "risk": "Langganan genangan",
+      "adm4": null,
+      "kind": "jalan",
+      "approx": true,
+      "hazard_group": "banjir",
+      "evidence": "Ruas jalan langganan genangan. Titik perkiraan."
+    },
+    {
+      "id": "sinjai-barat",
+      "name": "Kec. Sinjai Barat (Tassililu)",
+      "kecamatan": "Sinjai Barat",
+      "lat": -5.2122409736,
+      "lon": 120.004521101,
+      "risk": "Rawan longsor & banjir bandang",
+      "adm4": "73.07.01.1001",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Banjir bandang 10 Nov 2026 & wilayah dataran tinggi rawan longsor (BPBD Sinjai). Titik wakil: Kel. Tassililu. Termasuk 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027."
+    },
+    {
+      "id": "sinjai-tengah",
+      "name": "Kec. Sinjai Tengah (Samaenre)",
+      "kecamatan": "Sinjai Tengah",
+      "lat": -5.1557174224,
+      "lon": 120.1706897035,
+      "risk": "Rawan longsor & banjir bandang",
+      "adm4": "73.07.04.1001",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Banjir bandang 10 Nov 2026 (1 jembatan gantung rusak) & wilayah rawan longsor (BPBD Sinjai). Titik wakil: Kel. Samaenre."
+    },
+    {
+      "id": "tellulimpoe",
+      "name": "Kec. Tellulimpoe (Mannanti)",
+      "kecamatan": "Tellulimpoe",
+      "lat": -5.2678241149,
+      "lon": 120.2264694062,
+      "risk": "Rawan longsor & 7 desa banjir Jul 2025",
+      "adm4": "73.07.08.1001",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "7 desa terendam Juli 2025 & wilayah rawan longsor (BPBD Sinjai). Titik wakil: Kel. Mannanti. Termasuk 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027."
+    },
+    {
+      "id": "sinjai-borong",
+      "name": "Kec. Sinjai Borong (Pasir Putih)",
+      "kecamatan": "Sinjai Borong",
+      "lat": -5.3238070435,
+      "lon": 120.0638612392,
+      "risk": "Rawan longsor",
+      "adm4": "73.07.07.1001",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Wilayah dataran tinggi rawan longsor (BPBD Sinjai). Titik wakil: Kel. Pasir Putih. Termasuk 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027."
+    },
+    {
+      "id": "bulupoddo",
+      "name": "Kec. Bulupoddo (Tompobulu)",
+      "kecamatan": "Bulupoddo",
+      "lat": -5.1055985395,
+      "lon": 120.0903733436,
+      "risk": "Rawan longsor",
+      "adm4": "73.07.06.2005",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Tebing rawan longsor menutup jalan (BPBD Sinjai, Dusun Bulo). Titik wakil: Desa Tompobulu. Termasuk 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027."
+    },
+    {
+      "id": "sinjai-selatan",
+      "name": "Kec. Sinjai Selatan (Aska)",
+      "kecamatan": "Sinjai Selatan",
+      "lat": -5.2053674246,
+      "lon": 120.2231630169,
+      "risk": "Rawan longsor",
+      "adm4": "73.07.02.2004",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Wilayah rawan longsor menurut BPBD Sinjai. Titik wakil: Desa Aska. Termasuk 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027."
+    }
+  ],
+  "timeline": [
+    {
+      "date": "2006",
+      "text": "Banjir besar akibat luapan Sungai Mangottong; kerugian dan korban jiwa di ibu kota kabupaten."
+    },
+    {
+      "date": "Juni 2017",
+      "text": "Puluhan rumah di Kelurahan Lappa dikepung banjir; luapan Sungai Tangka; Cappa Ujung & PPI Lappa terendam."
+    },
+    {
+      "date": "5–6 Juli 2025",
+      "text": "Banjir dan longsor di 8 kecamatan; 7 desa di 4 kecamatan terendam (Tellulimpoe, Sinjai Utara, Sinjai Timur, Sinjai Tengah)."
+    },
+    {
+      "date": "19 Juli 2026",
+      "text": "Hujan lebat; Sungai Tangka + anak Sungai Bontompare meluap; Balangnipa, Biringere, Bongki; air 40 cm–1 m; Rujab Bupati tergenang 40 cm."
+    },
+    {
+      "date": "10 Nov 2026",
+      "text": "Banjir bandang; Sungai Tangka meluap; Sinjai Barat, Sinjai Tengah, Sinjai Utara; air 1,5–3 m; satu jembatan gantung rusak di Sinjai Tengah. Angka pengungsi 1.200 jiwa/300 KK: satu sumber, perlu konfirmasi."
+    },
+    {
+      "date": "7 Des 2026",
+      "text": "Rakor kesiapsiagaan: 6 kecamatan diprediksi hujan tinggi–sangat tinggi Des 2026–Feb 2027 (Sinjai Barat, Sinjai Borong, Sinjai Selatan, Sinjai Tengah, Tellulimpoe, Bulupoddo; 151–500 mm)."
+    }
+  ],
+  "rivers": [
+    {
+      "name": "Sungai Tangka",
+      "text": "Berbatasan dengan Kab. Bone; meluap berulang kali dan merendam permukiman di Kota Sinjai (Lappa Juni 2017, Juli 2026)."
+    },
+    {
+      "name": "Anak Sungai Bontompare",
+      "text": "Meluap bersama Sungai Tangka pada Juli 2026."
+    },
+    {
+      "name": "Sungai Mangottong",
+      "text": "Bahaya kelas tinggi sebagian besar di Kec. Sinjai Timur; banjir besar 2006 disebabkan luapan sungai ini."
+    }
+  ],
+  "banjir_heading": "5 Kelurahan Risiko Banjir Tinggi",
+  "longsor_heading": "6 Wilayah Rawan Longsor (Dataran Tinggi)",
+  "longsor_desc": "Masing-masing titik desa/kelurahan (Tassililu, Samaenre, Mannanti, Pasir Putih, Tompobulu, Aska) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di wilayah perbukitan/dataran tinggi Sinjai meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.",
+  "emerg_note": "Sinjai belum memiliki layanan 112. Dalam keadaan darurat, hubungi nomor di atas.",
+  "ai_placeholder": "Tulis pertanyaan, mis. apakah Balangnipa berisiko hari ini?",
+  "footer_source": "Data titik & riwayat dari paket data awal terverifikasi (8 Des 2026) — studi Garuda/Kemdiktisaintek, studi Sungai Mangottong 2013, Media Center Sinjai, Humas Sinjai, Asatu News, Swara Teritori. Angka pengungsi 10 Nov 2026 (1.200 jiwa/300 KK) berasal dari satu sumber dan diberi label perlu konfirmasi. Prakiraan dari BMKG. Laporan warga diverifikasi manual antar warga dan admin."
+}

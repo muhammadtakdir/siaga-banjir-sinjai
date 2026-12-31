@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Siaga Banjir Luwu Utara</string>
+    <string name="title_activity_main">Siaga Banjir Luwu Utara</string>
+    <string name="package_name">id.luwuutara.siagabanjir</string>
+    <string name="custom_url_scheme">id.luwuutara.siagabanjir</string>
+</resources>

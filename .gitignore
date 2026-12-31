@@ -15,6 +15,10 @@ uploads/
 *.sqlite-shm
 *.db
 .secret_key
+.vapid_private.pem
+firebase-sa.json
+ai_config.json
+emergency_numbers.json
 .env
 .env.*
 
@@ -22,6 +26,20 @@ uploads/
 .backup-*
 *.tar.gz
 *.log
+
+# Mobile / Android secrets & build outputs
+mobile/**/node_modules/
+mobile/**/android/build/
+mobile/**/android/app/build/
+mobile/**/android/.gradle/
+mobile/**/android/local.properties
+mobile/**/android/app/google-services.json
+*.keystore
+*.jks
+dist/
+
+# Session notes (server-specific)
+CATATAN-SESI.md
 
 # OS / Editor
 .DS_Store

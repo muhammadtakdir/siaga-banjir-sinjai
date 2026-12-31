@@ -2,13 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ og.title }}</title>
 <meta property="og:title" content="{{ og.title }}">
 <meta property="og:description" content="{{ og.description }}">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="icon" type="image/svg+xml" href="static/favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3d66">
+<link rel="stylesheet" href="static/vendor/leaflet/leaflet.css">
 <style>
   :root {
     --bg: #f4f6f8;
@@ -32,7 +34,7 @@
   body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); line-height: 1.5; font-variant-numeric: tabular-nums; }
 
   /* Quiet sticky topbar */
-  .topbar { position: sticky; top: 0; z-index: 1050; background: rgba(255, 255, 255, .95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .topbar { position: sticky; top: 0; z-index: 1050; padding-top: env(safe-area-inset-top); background: rgba(255, 255, 255, .95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
   .topbar-inner { max-width: 980px; margin: 0 auto; min-height: 58px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
@@ -65,7 +67,19 @@
 
   /* Compact live BMKG summary strip on Peta tab */
   .wx-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
-  .wx-strip-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .wx-strip-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1 1 260px; min-width: 0; font-size: 13px; color: var(--text-2); }
+  .wx-summary { font-size: 14.5px; line-height: 1.5; color: var(--text); }
+  .wx-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--muted); }
+  .om-table-wrap { overflow-x: auto; }
+  .om-table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 13px; }
+  .om-table th, .om-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .om-table th { color: var(--text-2); font-weight: 600; background: var(--raised); }
+  .ai-card { border-left: 4px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%); margin-bottom: 14px; }
+  .ai-head { display: flex; align-items: center; gap: 8px; }
+  .ai-head h2 { margin: 0; }
+  .b-ai { background: var(--accent); color: #fff; }
+  .ai-judul { font-size: 16px; font-weight: 700; margin: 8px 0 6px; }
+  .ai-waspada { margin: 0; font-weight: 600; color: var(--accent); }
   .wx-strip-btn { margin: 0; background: var(--accent-soft); color: var(--accent); border: 1px solid #c5daf0; border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; min-height: 34px; cursor: pointer; transition: background-color 150ms var(--ease); }
   .wx-strip-btn:hover { background: #d6e7f7; }
 
@@ -218,7 +232,48 @@
       box-shadow: 0 0 0 2px var(--danger), 0 4px 12px rgba(198, 40, 40, .32);
     }
   }
+  /* Layanan warga: cek lokasi, notifikasi, asisten AI (25 Des 2026) */
+  .layanan-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .layanan-btn { min-height: 42px; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--accent); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .layanan-btn:hover { background: var(--accent-soft); }
+  .layanan-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .layanan-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .layanan-primary { min-height: 42px; padding: 8px 16px; border-radius: 9px; border: 0; background: var(--accent); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .layanan-primary:disabled { opacity: .55; cursor: wait; }
+  .layanan-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .layanan-row input[type="text"] { flex: 1; min-width: 200px; min-height: 42px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 9px; font-family: inherit; font-size: 14px; }
+  .push-wilayah { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 12px; margin: 10px 0; }
+  .push-wilayah label { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ai-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--raised); color: var(--accent); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .ai-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .ai-msg { padding: 10px 12px; border-radius: 12px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .ai-msg-user { align-self: flex-end; background: var(--accent); color: #fff; max-width: 85%; }
+  .ai-msg-bot { align-self: flex-start; background: var(--raised); max-width: 92%; }
+  .ai-msg-src { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .evac-toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .evac-toggle-row label { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; color: var(--accent); cursor: pointer; }
+  .push-toast { max-width: 980px; margin: 10px auto 0; padding: 10px 14px; border-radius: 10px; border: 1px solid #f5c2c7; background: #fff5f5; color: #7f1d1d; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; box-shadow: var(--shadow-sm); }
+  .push-toast[hidden] { display: none; }
+  .push-toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; flex: none; }
 </style>
+<script>
+window.REGION = {{ region | tojson }};
+window.BASE_PATH = {{ base_path | tojson }};
+if (window.BASE_PATH) {
+  if (location.pathname === window.BASE_PATH) {
+    location.replace(location.pathname + "/" + location.search + location.hash);
+  }
+  if (location.pathname === window.BASE_PATH + "/admin/") {
+    location.replace(window.BASE_PATH + "/admin" + location.search + location.hash);
+  }
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (url, opts) => {
+    if (typeof url === "string" && url.startsWith("/api/")) url = window.BASE_PATH + url;
+    return _fetch(url, opts);
+  };
+}
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -228,16 +283,20 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C12 2.5 6 9.5 6 14a6 6 0 0 0 12 0c0-4.5-6-11.5-6-11.5z"/><path d="M3 20c2-1.2 4-1.2 6 0s4 1.2 6 0 4-1.2 6 0"/></svg>
       </div>
       <div class="brand-text">
-        <h1 class="brand-title">Siaga Banjir Sinjai</h1>
-        <p class="brand-sub">Peta risiko banjir, wilayah rawan longsor &amp; laporan warga Kab. Sinjai</p>
+        <h1 class="brand-title">{{ region.app_name }}</h1>
+        <p class="brand-sub">Peta risiko banjir, wilayah rawan longsor &amp; laporan warga {{ region.kab_short }}</p>
       </div>
     </div>
     <button type="button" class="topbar-emerg" id="topbar-emerg-btn" title="Lihat nomor darurat dan panduan">
       <span class="topbar-emerg-dot" aria-hidden="true"></span>
-      <span>Darurat: 113 · 119</span>
+      <span id="topbar-emerg-text">Darurat: 113 · 119</span>
     </button>
   </div>
 </header>
+<div id="push-toast" class="push-toast" hidden role="status" aria-live="polite">
+  <span id="push-toast-text"></span>
+  <button type="button" id="push-toast-open">Lihat</button>
+</div>
 <main>
   <nav id="mainNav" role="tablist" aria-label="Navigasi utama">
     <button type="button" class="active" data-sec="peta" role="tab" aria-selected="true">
@@ -266,6 +325,17 @@
   </nav>
 
   <section class="tab-sec active" id="sec-peta" data-sec="peta">
+    <div class="card ai-card" id="ai-card">
+      <div class="ai-head">
+        <h2 id="ai-title">Analisa Cuaca</h2>
+        <span class="badge b-ai" id="ai-badge">AI</span>
+      </div>
+      <p class="ai-judul" id="ai-judul">Memuat analisa cuaca…</p>
+      <p id="ai-analisa" style="margin:0 0 8px"></p>
+      <p class="ai-waspada" id="ai-waspada"></p>
+      <p class="muted" id="ai-meta" style="margin:8px 0 0"></p>
+    </div>
+
     <div class="wx-strip" id="peta-weather-strip">
       <div class="wx-strip-info" id="peta-weather-text">Memuat ringkasan prakiraan BMKG…</div>
       <button type="button" class="wx-strip-btn" id="peta-weather-btn">Detail Cuaca</button>
@@ -286,9 +356,14 @@
         <span><span class="dot" style="background:#6d4c41"></span>Aduan pohon tumbang (belum terverifikasi)</span> &nbsp;
         <span><span class="dot" style="background:#f9a825"></span>Aduan tanah longsor (belum terverifikasi)</span> &nbsp;
         <span><span class="dot" style="background:#d81b60"></span>Aduan jembatan putus (belum terverifikasi)</span> &nbsp;
-        <span><span class="dot" style="background:#2e7d32"></span>Laporan terverifikasi</span>
+        <span><span class="dot" style="background:#2e7d32"></span>Laporan terverifikasi</span> &nbsp;
+        <span><span class="dot" style="background:#2e7d32;border-radius:3px"></span>Titik evakuasi resmi (lapisan di bawah)</span>
       </div>
       <p class="muted">Titik jalan berlabel “perkiraan”. Titik kecamatan adalah titik wakil (desa/kelurahan perwakilan), bukan titik pasti kejadian.</p>
+      <div class="evac-toggle-row">
+        <label><input type="checkbox" id="evac-toggle"> Tampilkan lapisan evakuasi</label>
+        <span class="muted" id="evac-note">Memuat data titik evakuasi…</span>
+      </div>
     </div>
 
     <div class="card">
@@ -301,17 +376,26 @@
     <div class="card" id="today-card">
       <h2>Risiko Hujan Hari Ini — Rawan Banjir &amp; Wilayah Rawan Longsor</h2>
       <p class="muted" id="today-status">Memuat prakiraan BMKG…</p>
-      <h3>5 Kelurahan Risiko Banjir Tinggi</h3>
+      <p class="muted" id="today-note" hidden></p>
+      <h3>{{ region.banjir_heading }}</h3>
       <div class="today-grid" id="today-grid-banjir"></div>
-      <h3>6 Wilayah Rawan Longsor (Dataran Tinggi)</h3>
-      <p class="muted" style="margin:0 0 8px">Masing-masing titik desa/kelurahan (Tassililu, Samaenre, Mannanti, Pasir Putih, Tompobulu, Aska) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di wilayah perbukitan/dataran tinggi Sinjai meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.</p>
+      <h3>{{ region.longsor_heading }}</h3>
+      <p class="muted" style="margin:0 0 8px">{{ region.longsor_desc }}</p>
       <div class="today-grid" id="today-grid-longsor"></div>
       <p class="muted" style="margin-top:8px">{{ risk_rule }}</p>
       <p class="muted">Risiko hari ini dihitung dari prakiraan hujan BMKG — berbeda dengan <b>risiko struktural</b> tiap titik di bawah (riwayat banjir/longsor &amp; studi kerawanan). Keduanya ditampilkan terpisah supaya tidak ada peringatan palsu.</p>
     </div>
 
+    <div class="card" id="openmeteo-card">
+      <h2>Pembanding Open-Meteo — Peluang Hujan per Jam</h2>
+      <p class="muted" id="om-status">Memuat data pembanding…</p>
+      <p id="om-summary" style="margin:0 0 10px"></p>
+      <div class="om-table-wrap" id="om-table-wrap"></div>
+      <p class="muted" style="margin-top:8px">Sumber pembanding: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (data CC BY 4.0) — <b>bukan BMKG</b>. BMKG tetap sumber utama dan dasar peringatan; lapisan ini hanya penguat/pembanding, perbedaan kedua sumber ditampilkan apa adanya.</p>
+    </div>
+
     <div class="card" id="forecast-card">
-      <h2>Prakiraan BMKG per Jam — 5 Kelurahan Rawan Banjir &amp; 6 Wilayah Rawan Longsor</h2>
+      <h2>Prakiraan BMKG per Jam — Rawan Banjir &amp; Wilayah Rawan Longsor</h2>
       <p class="muted">Sumber: api.bmkg.go.id (tanpa API key). Data di-cache server ±45 menit.</p>
       <div class="chip-row" id="fc-filter-bar"></div>
       <div id="forecast"></div>
@@ -378,11 +462,59 @@
   </section>
 
   <section class="tab-sec" id="sec-info" data-sec="info" hidden>
+    <div class="card" id="install-card" hidden>
+      <h2>Pasang Aplikasi di HP</h2>
+      <p class="muted" style="margin-top:0">Pasang Siaga Banjir sebagai aplikasi di layar utama HP agar cepat dibuka saat darurat, tanpa lewat browser.</p>
+      <button type="button" id="btn-install" class="layanan-btn" style="width:100%">📲 Pasang Aplikasi</button>
+      <p class="muted" id="install-hint" hidden></p>
+    </div>
+
     <div class="card">
       <h2>Nomor Darurat</h2>
-      <p class="emerg"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
-      <p class="muted">Sinjai belum memiliki layanan 112. Dalam keadaan darurat, hubungi 113 atau 119.</p>
+      <p class="emerg" id="emerg-list"><span>🚒 113 — Damkar</span><span>🚑 119 — PSC</span></p>
+      <p class="muted">{{ region.emerg_note }}</p>
     </div>
+
+    <div class="card" id="layanan-card">
+      <h2>Layanan Warga</h2>
+      <div class="layanan-btns">
+        <button type="button" class="layanan-btn" id="btn-cek-lokasi">📍 Cek Lokasi Saya</button>
+        <button type="button" class="layanan-btn" id="btn-notifikasi">🔔 Notifikasi Risiko</button>
+        <button type="button" class="layanan-btn" id="btn-asisten">💬 Tanya Asisten AI</button>
+      </div>
+
+      <div class="layanan-panel" id="loc-panel" hidden>
+        <p class="muted" style="margin-top:0">Tunjukkan titik rawan dan wilayah prakiraan terdekat dari posisi Anda beserta risiko hari ini. Lokasi hanya dibaca di perangkat ini, tidak disimpan di server.</p>
+        <button type="button" class="layanan-primary" id="loc-run">Baca Lokasi Saya</button>
+        <div id="loc-result" style="margin-top:10px"></div>
+      </div>
+
+      <div class="layanan-panel" id="push-panel" hidden>
+        <p class="muted" style="margin-top:0">Terima pemberitahuan di perangkat ini hanya bila risiko hujan wilayah pilihan naik ke Sedang/Tinggi, atau ada laporan warga yang terverifikasi admin di wilayah itu. Tanpa akun, tanpa nomor HP; bisa dimatikan kapan saja.</p>
+        <div id="push-wilayah" class="push-wilayah"></div>
+        <div class="layanan-row">
+          <button type="button" class="layanan-primary" id="push-enable">Aktifkan Notifikasi</button>
+          <button type="button" class="layanan-btn" id="push-disable" hidden>Matikan</button>
+        </div>
+        <p class="muted" id="push-status" style="margin-bottom:0"></p>
+      </div>
+
+      <div class="layanan-panel" id="ai-panel" hidden>
+        <p class="muted" style="margin-top:0">Asisten AI menjawab dari data aplikasi ini saja (BMKG sumber utama, Open-Meteo pembanding, titik rawan, laporan terverifikasi). Peringatan resmi tetap dari BMKG/BPBD. Darurat: <b>113</b> Damkar · <b>119</b> PSC.</p>
+        <div class="ai-chips">
+          <button type="button" class="ai-chip" data-q="Bagaimana risiko banjir hari ini?">Risiko hari ini?</button>
+          <button type="button" class="ai-chip" data-q="Wilayah mana saja yang rawan banjir dan longsor?">Titik rawan?</button>
+          <button type="button" class="ai-chip" data-q="Ke mana saya harus evakuasi?">Titik evakuasi?</button>
+          <button type="button" class="ai-chip" data-q="Ada laporan kejadian terbaru yang terverifikasi?">Laporan terbaru?</button>
+        </div>
+        <div id="ai-log" class="ai-log" aria-live="polite"></div>
+        <div class="layanan-row">
+          <input type="text" id="ai-input" maxlength="500" placeholder="{{ region.ai_placeholder }}" autocomplete="off">
+          <button type="button" class="layanan-primary" id="ai-send">Tanya</button>
+        </div>
+      </div>
+    </div>
+
 
     <div class="card">
       <h2>Sungai Pemicu</h2>
@@ -395,7 +527,7 @@
     </div>
 
     <div class="card">
-      <h2>Riwayat Banjir Sinjai</h2>
+      <h2>Riwayat Banjir {{ region.region_name }}</h2>
       <table class="tl" id="timeline">
         {% for e in timeline %}
         <tr><td>{{ e.date }}</td><td>{{ e.text }}</td></tr>
@@ -405,12 +537,12 @@
   </section>
 
   <footer>
-    <p>Data titik &amp; riwayat dari paket data awal terverifikasi (8 Des 2026) — studi Garuda/Kemdiktisaintek, studi Sungai Mangottong 2013, Media Center Sinjai, Humas Sinjai, Asatu News, Swara Teritori. Angka pengungsi 10 Nov 2026 (1.200 jiwa/300 KK) berasal dari satu sumber dan diberi label perlu konfirmasi. Prakiraan dari BMKG. Laporan warga diverifikasi manual antar warga dan admin.</p>
+    <p>{{ region.footer_source }}</p>
     <p>dibuat oleh m.takdir@mail.go.id untuk antisipasi banjir (semoga tidak terjadi, Aamiin)</p>
   </footer>
 </main>
 
-<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="static/vendor/leaflet/leaflet.js"></script>
 <script>
 const POINTS = {{ points | tojson }};
 const CATEGORIES = {{ categories | tojson }};
@@ -626,7 +758,7 @@ window.addEventListener("hashchange", resolveInitialTab);
 resolveInitialTab();
 
 try {
-  map = L.map("map").setView([-5.12, 120.25], 12);
+  map = L.map("map").setView(REGION.map_center || [-5.12, 120.25], REGION.map_zoom || 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
@@ -705,6 +837,7 @@ function fcDateLabel(dateStr, todayStr, tomorrowStr) {
 // --- Prakiraan BMKG ---
 let fcFilter = "all";
 let lastForecastData = null;
+let wxRetried = false;
 
 function renderForecastGridCard(it) {
   const risk = it.risk_today || "-";
@@ -743,10 +876,10 @@ function renderForecastGridCard(it) {
 
   const foot = document.createElement("div");
   foot.className = "today-foot";
-  const maxRainStr = (it.max_tp_today === null || it.max_tp_today === undefined ? "—" : it.max_tp_today + " mm");
+  const maxRainStr = (it.max_tp_today === null || it.max_tp_today === undefined ? "tidak tersedia" : it.max_tp_today + " mm");
   const maxWindStr = (it.max_ws_today === null || it.max_ws_today === undefined ? "—" : it.max_ws_today + " km/j");
   const maxLine = document.createElement("div");
-  maxLine.textContent = "Hujan maks.: " + maxRainStr + " · Angin maks.: " + maxWindStr;
+  maxLine.textContent = "Hujan maks. BMKG: " + maxRainStr + " · Angin maks.: " + maxWindStr;
   const pullLine = document.createElement("div");
   pullLine.textContent = (it.fetched_at_wita ? "Ditarik " + it.fetched_at_wita + " WITA" : "Belum ditarik")
     + (it.stale ? " (data lama)" : "");
@@ -827,7 +960,7 @@ function renderForecastHourlyList() {
       const meta = document.createElement("div");
       meta.className = "fc-slot-meta";
       meta.append(
-        makeMetricEl(METRIC_ICONS.rain, (hh.tp ?? 0) + " mm", "Curah hujan"),
+        makeMetricEl(METRIC_ICONS.rain, (hh.tp === null || hh.tp === undefined ? "—" : hh.tp + " mm"), "Curah hujan BMKG (angka mm tidak disediakan BMKG pada data ini; pembanding Open-Meteo di kartu Pembanding)"),
         makeMetricEl(METRIC_ICONS.humidity, (hh.hu ?? "—") + "%", "Kelembaban udara"),
         makeMetricEl(METRIC_ICONS.wind, (hh.ws ?? "—") + " km/j", "Kecepatan angin (km/jam)"),
         makeWindDirEl(hh),
@@ -841,6 +974,390 @@ function renderForecastHourlyList() {
   });
 }
 
+// --- Ringkasan cuaca umum kabupaten (banner atas dashboard) ---
+// Disusun dari prakiraan BMKG per kelurahan yang sudah dimuat aplikasi;
+// umum se-kabupaten karena lokasi pembuka lewat browser tidak dideteksi.
+function wxPeriodOf(hour) {
+  if (hour >= 5 && hour < 11) return "pagi";
+  if (hour >= 11 && hour < 15) return "siang";
+  if (hour >= 15 && hour < 18) return "sore";
+  if (hour >= 18) return "malam";
+  return "dini hari";
+}
+function wxRainRank(desc, tp) {
+  const d = (desc || "").toLowerCase();
+  let r = 0;
+  if (d.includes("petir")) r = 5;
+  else if (d.includes("lebat")) r = 4;
+  else if (d.includes("sedang")) r = 3;
+  else if (d.includes("hujan") || d.includes("lokal")) r = 2;
+  if (typeof tp === "number") {
+    if (tp >= 20) r = Math.max(r, 4);
+    else if (tp >= 5) r = Math.max(r, 3);
+    else if (tp > 0) r = Math.max(r, 2);
+  }
+  return r;
+}
+function wxMinutes(dtStr) {
+  const p = dtStr.split(/[- :]/).map(Number);
+  return Date.UTC(p[0], p[1] - 1, p[2], p[3], p[4]) / 60000;
+}
+function wxNowWitaStr() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Makassar", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false
+  }).formatToParts(new Date());
+  const m = {};
+  parts.forEach(p => { m[p.type] = p.value; });
+  const hh = m.hour === "24" ? "00" : m.hour;
+  return m.year + "-" + m.month + "-" + m.day + " " + hh + ":" + m.minute;
+}
+function composeWxSummary(data, nowStr) {
+  const items = (data && data.items) || [];
+  const today = nowStr.slice(0, 10);
+  const nowHour = +nowStr.slice(11, 13);
+  const nowMin = wxMinutes(nowStr);
+  const periodNow = wxPeriodOf(nowHour);
+
+  // Kondisi sekarang: slot terdekat hari ini dari tiap wilayah.
+  const curDescs = [];
+  const curTemps = [];
+  let regionsToday = 0;
+  items.forEach(it => {
+    const slots = (it.hourly || []).filter(s => s.datetime && s.datetime.slice(0, 10) === today);
+    if (!slots.length) return;
+    regionsToday++;
+    let best = slots[0];
+    slots.forEach(s => {
+      if (Math.abs(wxMinutes(s.datetime) - nowMin) < Math.abs(wxMinutes(best.datetime) - nowMin)) best = s;
+    });
+    if (best.weather_desc) curDescs.push(best.weather_desc);
+    if (typeof best.t === "number") curTemps.push(best.t);
+  });
+  if (!regionsToday || !curDescs.length) return null; // cache belum mencakup hari ini
+
+  const descCount = {};
+  curDescs.forEach(d => { descCount[d] = (descCount[d] || 0) + 1; });
+  const curDesc = Object.keys(descCount).sort((a, b) =>
+    (descCount[b] - descCount[a]) || (wxRainRank(b) - wxRainRank(a)))[0];
+  const curRank = wxRainRank(curDesc);
+  curTemps.sort((a, b) => a - b);
+  const tempMed = curTemps.length ? curTemps[Math.floor(curTemps.length / 2)] : null;
+  const condText = curDesc.charAt(0).toUpperCase() + curDesc.slice(1).toLowerCase();
+  let first = condText + " " + periodNow + " ini" + (tempMed === null ? "" : " (±" + tempMed + "°C)");
+
+  // Potensi hujan sesudah ini (horizon 14 jam ke depan).
+  const horizonMin = nowMin + 14 * 60;
+  let worstRank = 0;
+  let regionsRain = 0;
+  let regionsHeavy = 0;
+  let thunder = false;
+  let maxWs = null;
+  let maxTp = null;
+  const rainyPeriods = [];
+  items.forEach(it => {
+    let regionWorst = 0;
+    (it.hourly || []).forEach(s => {
+      if (!s.datetime) return;
+      const sMin = wxMinutes(s.datetime);
+      if (sMin <= nowMin + 75 || sMin > horizonMin) return;
+      const r = wxRainRank(s.weather_desc, s.tp);
+      if (r > regionWorst) regionWorst = r;
+      if (r > worstRank) worstRank = r;
+      if (r >= 5) thunder = true;
+      if (typeof s.ws === "number") maxWs = maxWs === null ? s.ws : Math.max(maxWs, s.ws);
+      if (typeof s.tp === "number") maxTp = maxTp === null ? s.tp : Math.max(maxTp, s.tp);
+      if (r >= 2) {
+        const per = wxPeriodOf(+s.datetime.slice(11, 13));
+        const label = s.datetime.slice(0, 10) === today ? per
+          : (per === "dini hari" ? "dini hari nanti" : "besok " + per);
+        if (!rainyPeriods.some(x => x.label === label)) rainyPeriods.push({ label, at: sMin });
+      }
+    });
+    if (regionWorst >= 2) regionsRain++;
+    if (regionWorst >= 3) regionsHeavy++;
+  });
+  rainyPeriods.sort((a, b) => a.at - b.at);
+  const periodLabels = rainyPeriods.map(x => x.label);
+  let periodText = "";
+  if (periodLabels.length === 1) periodText = periodLabels[0];
+  else if (periodLabels.length > 1) {
+    const last = periodLabels[periodLabels.length - 1];
+    periodText = periodLabels[0] + ((last.startsWith("besok") || last.startsWith("dini")) ? " hingga " : "–") + last;
+  }
+  const regName = (REGION && REGION.region_name) || "wilayah ini";
+  const coverage = regionsRain >= 8 ? "di hampir seluruh wilayah " + regName : "di sebagian wilayah " + regName;
+  const rainPhrase = worstRank >= 5 ? "hujan disertai petir"
+    : worstRank === 4 ? "hujan lebat"
+    : worstRank === 3 ? "hujan sedang" : "hujan ringan";
+
+  const sentences = [];
+  if (worstRank >= 2 && worstRank > curRank) {
+    first += ", " + rainPhrase + " berpotensi " + periodText + " " + coverage + ".";
+  } else if (worstRank >= 2 && curRank >= 2) {
+    first += ", berpotensi berlanjut hingga " + periodLabels[periodLabels.length - 1] + ".";
+  } else if (curRank >= 2) {
+    first += " " + coverage + ", kemudian berangsur reda.";
+  } else {
+    first += ", tidak ada potensi hujan berarti hingga " + (periodNow === "malam" || periodNow === "dini hari" ? "besok pagi" : "malam ini") + ".";
+  }
+  sentences.push(first);
+
+  const warn = thunder || worstRank >= 4 || (worstRank >= 3 && regionsHeavy >= 2) || (maxTp !== null && maxTp >= 10);
+  if (warn) {
+    let comp = (worstRank >= 4 || (maxTp !== null && maxTp >= 20)) ? "hujan sedang–lebat" : "hujan sedang";
+    if (thunder) comp += " disertai petir";
+    if (maxWs !== null && maxWs >= 35) comp += (thunder ? " dan angin kencang" : " dan angin kencang");
+    sentences.push("Prakiraan BMKG menunjukkan potensi " + comp + " di " + regName + ".");
+    sentences.push("Waspadai genangan di titik rawan banjir dan hindari berteduh di bawah pohon.");
+  } else if (worstRank >= 2) {
+    const firstPer = periodLabels[0];
+    if (firstPer === "siang" || firstPer === "sore") sentences.push("Sedia payung kalau keluar " + firstPer + ".");
+    else if (firstPer === "malam") sentences.push("Sedia payung bila keluar rumah malam ini.");
+    else sentences.push("Sedia payung bila beraktivitas di luar " + firstPer + ".");
+  } else if (curRank >= 2) {
+    sentences.push("Sedia payung dan hati-hati di jalan yang licin.");
+  } else if (periodNow === "pagi" || periodNow === "siang" || periodNow === "sore") {
+    sentences.push("Cuaca relatif bersahabat untuk beraktivitas di luar ruangan.");
+  }
+  return sentences.join(" ");
+}
+function scheduleWxRetry() {
+  if (wxRetried) return;
+  wxRetried = true;
+  setTimeout(() => {
+    fetch("/api/forecast").then(r => r.json()).then(renderForecast).catch(() => {});
+  }, 12000);
+}
+// --- akhir ringkasan cuaca umum ---
+
+// --- Lapisan pembanding Open-Meteo (bukan BMKG) ---
+function omMaxPopRemaining(data, nowStr) {
+  const om = data && data.open_meteo;
+  if (!om || !om.available) return null;
+  const nowMin = wxMinutes(nowStr);
+  let maxPop = null;
+  (om.items || []).forEach(it => {
+    (it.hourly || []).forEach(s => {
+      if (!s.datetime || s.datetime.slice(0, 10) !== nowStr.slice(0, 10)) return;
+      if (wxMinutes(s.datetime) < nowMin - 60) return;
+      if (typeof s.pop === "number") maxPop = maxPop === null ? s.pop : Math.max(maxPop, s.pop);
+    });
+  });
+  return maxPop;
+}
+function renderOpenMeteo(data) {
+  const status = document.getElementById("om-status");
+  const summary = document.getElementById("om-summary");
+  const wrap = document.getElementById("om-table-wrap");
+  if (!status || !summary || !wrap) return;
+  const om = data && data.open_meteo;
+  summary.textContent = "";
+  wrap.innerHTML = "";
+  if (!om || !om.available || !(om.items || []).length) {
+    status.textContent = "Data pembanding Open-Meteo belum tersedia saat ini; prakiraan BMKG di atas tetap berlaku.";
+    return;
+  }
+  status.textContent = "Diperbarui " + (om.fetched_at_wita || "-")
+    + (om.stale ? " (data terakhir; penyegaran belum berhasil)" : "")
+    + " · Peluang hujan (%) dan curah hujan (mm) per jam, di-cache server ±60 menit.";
+
+  const nowStr = wxNowWitaStr();
+  const today = nowStr.slice(0, 10);
+  const nowMin = wxMinutes(nowStr);
+  const omByAdm4 = {};
+  om.items.forEach(it => { omByAdm4[it.adm4] = it; });
+
+  let bmkgRainRegions = 0;
+  let bmkgWorstRank = 0;
+  let omMaxPop = null;
+  const rows = [];
+  (data.items || []).forEach(it => {
+    let worstRank = 0;
+    let worstDesc = "-";
+    (it.hourly || []).forEach(s => {
+      if (!s.datetime || s.datetime.slice(0, 10) !== today) return;
+      if (wxMinutes(s.datetime) < nowMin - 180) return;
+      const r = wxRainRank(s.weather_desc, s.tp);
+      if (r > worstRank) { worstRank = r; worstDesc = s.weather_desc; }
+    });
+    if (worstRank >= 2) bmkgRainRegions++;
+    if (worstRank > bmkgWorstRank) bmkgWorstRank = worstRank;
+
+    const omIt = omByAdm4[it.adm4];
+    let popMax = null, popHour = null, precipTotal = 0, hasPrecip = false;
+    if (omIt) {
+      (omIt.hourly || []).forEach(s => {
+        if (!s.datetime || s.datetime.slice(0, 10) !== today) return;
+        if (typeof s.precip === "number") { precipTotal += s.precip; hasPrecip = true; }
+        if (wxMinutes(s.datetime) < nowMin - 60) return;
+        if (typeof s.pop === "number" && (popMax === null || s.pop > popMax)) {
+          popMax = s.pop;
+          popHour = s.datetime.slice(11, 16);
+        }
+      });
+    }
+    if (popMax !== null) omMaxPop = omMaxPop === null ? popMax : Math.max(omMaxPop, popMax);
+    rows.push({
+      name: it.name,
+      bmkgDesc: worstRank >= 2 ? worstDesc : "Tidak ada hujan berarti",
+      bmkgTp: it.max_tp_today,
+      popMax, popHour,
+      precipTotal: hasPrecip ? Math.round(precipTotal * 10) / 10 : null
+    });
+  });
+
+  const bmkgLabel = bmkgWorstRank >= 5 ? "hujan disertai petir"
+    : bmkgWorstRank === 4 ? "hujan lebat"
+    : bmkgWorstRank === 3 ? "hujan sedang" : "hujan ringan";
+  const totalRegions = (data.items || []).length || 11;
+  if (bmkgRainRegions > 0 && omMaxPop !== null && omMaxPop >= 50) {
+    summary.textContent = "Kedua sumber sepakat: BMKG memprakirakan " + bmkgLabel
+      + " di " + bmkgRainRegions + " dari " + totalRegions + " wilayah, dan Open-Meteo memberi peluang hujan hingga "
+      + omMaxPop + "% hari ini — keyakinan hujan menguat.";
+  } else if (bmkgRainRegions > 0 && omMaxPop !== null && omMaxPop >= 30) {
+    summary.textContent = "Open-Meteo memberi peluang hujan sedang (maks. " + omMaxPop
+      + "%), sejalan sebagian dengan prakiraan " + bmkgLabel + " dari BMKG di "
+      + bmkgRainRegions + " dari " + totalRegions + " wilayah.";
+  } else if (bmkgRainRegions > 0) {
+    summary.textContent = "Kedua sumber berbeda: BMKG memprakirakan " + bmkgLabel
+      + " di " + bmkgRainRegions + " dari " + totalRegions + " wilayah, sedangkan Open-Meteo memberi peluang hujan rendah"
+      + (omMaxPop === null ? "" : " (maks. " + omMaxPop + "%)")
+      + ". Perbedaan ditampilkan apa adanya; peringatan tetap mengacu BMKG.";
+  } else if (omMaxPop !== null && omMaxPop >= 50) {
+    summary.textContent = "Kedua sumber berbeda: BMKG tidak memprakirakan hujan berarti, sedangkan Open-Meteo memberi peluang hujan hingga "
+      + omMaxPop + "% hari ini. Pantau laporan warga; peringatan tetap mengacu BMKG.";
+  } else {
+    summary.textContent = "Kedua sumber sepakat cuaca relatif kering hari ini"
+      + (omMaxPop === null ? "." : " (peluang hujan Open-Meteo maks. " + omMaxPop + "%).");
+  }
+
+  const table = document.createElement("table");
+  table.className = "om-table";
+  const thead = document.createElement("thead");
+  const htr = document.createElement("tr");
+  ["Wilayah", "BMKG hari ini", "Hujan maks. BMKG", "Open-Meteo peluang maks.", "Open-Meteo curah hari ini"].forEach(h => {
+    const th = document.createElement("th");
+    th.textContent = h;
+    htr.appendChild(th);
+  });
+  thead.appendChild(htr);
+  const tbody = document.createElement("tbody");
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    [r.name, r.bmkgDesc,
+     (r.bmkgTp === null || r.bmkgTp === undefined ? "tidak tersedia" : r.bmkgTp + " mm"),
+     (r.popMax === null ? "—" : r.popMax + "%" + (r.popHour ? " (" + r.popHour + ")" : "")),
+     (r.precipTotal === null ? "—" : r.precipTotal + " mm")
+    ].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.append(thead, tbody);
+  wrap.appendChild(table);
+}
+// --- akhir lapisan pembanding Open-Meteo ---
+
+// --- Analisa cuaca AI (paling atas dashboard) ---
+function renderAiAnalysis(data) {
+  const title = document.getElementById("ai-title");
+  const badge = document.getElementById("ai-badge");
+  const judul = document.getElementById("ai-judul");
+  const analisa = document.getElementById("ai-analisa");
+  const waspada = document.getElementById("ai-waspada");
+  const meta = document.getElementById("ai-meta");
+  if (!title || !judul || !analisa || !meta) return;
+  const ai = data && data.ai_analysis;
+  if (!ai || !ai.analisa) {
+    judul.textContent = "Analisa cuaca belum tersedia saat ini.";
+    analisa.textContent = "";
+    if (waspada) waspada.textContent = "";
+    meta.textContent = "Prakiraan BMKG dan pembanding Open-Meteo di bawah tetap berlaku.";
+    return;
+  }
+  const isAi = ai.source === "ai";
+  title.textContent = isAi ? "Analisa Cuaca AI" : "Kesimpulan Cuaca Otomatis";
+  if (badge) badge.textContent = isAi ? "AI" : "Aturan";
+  judul.textContent = ai.judul || "";
+  analisa.textContent = ai.analisa || "";
+  if (waspada) waspada.textContent = ai.waspada || "";
+  meta.textContent = (isAi
+      ? "Dibuat AI pada " + (ai.generated_at_wita || "-")
+      : "Kesimpulan aturan dari data BMKG + Open-Meteo pada " + (ai.generated_at_wita || "-")
+        + (ai.fallback_reason === "api" ? " (API AI tidak terjangkau)"
+           : " (analisa AI sedang dibuat ulang)"))
+    + " · BMKG sumber utama, Open-Meteo pembanding. Analisa ini bantuan membaca data; "
+    + "peringatan resmi tetap dari BMKG/BPBD.";
+}
+// --- akhir analisa cuaca AI ---
+
+
+// Tombol pasang PWA: sembunyi di APK Capacitor atau bila sudah terpasang (mode standalone)
+(function () {
+  const card = document.getElementById("install-card");
+  const btn = document.getElementById("btn-install");
+  const hint = document.getElementById("install-hint");
+  const isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  if ("serviceWorker" in navigator && !isNativeApp) {
+    const swUrl = (window.BASE_PATH || "") + "/sw.js";
+    const swScope = (window.BASE_PATH || "") + "/";
+    navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
+  }
+  if (!card || !btn || isNativeApp) return;
+  const installed = window.matchMedia("(display-mode: standalone)").matches
+    || window.navigator.standalone === true;
+  if (installed) return; // sudah PWA terpasang: tombol tidak ditampilkan
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferred = e;
+    card.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => { card.hidden = true; });
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIos) {
+    card.hidden = false;
+    btn.addEventListener("click", () => {
+      hint.hidden = false;
+      hint.textContent = "Di iPhone/iPad: ketuk tombol Bagikan di Safari, lalu pilih \u201CTambah ke Layar Utama\u201D.";
+    });
+  } else {
+    btn.addEventListener("click", async () => {
+      if (!deferred) {
+        hint.hidden = false;
+        hint.textContent = "Buka menu browser (titik tiga), lalu pilih \u201CPasang aplikasi\u201D atau \u201CTambahkan ke layar utama\u201D.";
+        return;
+      }
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      deferred = null;
+      if (choice && choice.outcome === "accepted") card.hidden = true;
+    });
+    // Bila browser tidak menawarkan prompt (mis. sudah pernah menolak),
+    // tetap tampilkan kartu dengan petunjuk menu browser.
+    setTimeout(() => { if (!deferred) card.hidden = false; }, 2500);
+  }
+})();
+
+// Nomor darurat dari pengaturan admin
+fetch("/api/nomor-darurat").then(r => r.json()).then(d => {
+  const el = document.getElementById("emerg-list");
+  if (!el || !d.items || !d.items.length) return;
+  el.innerHTML = "";
+  d.items.forEach(x => {
+    const s = document.createElement("span");
+    s.textContent = "☎ " + x.nomor + " — " + x.nama
+      + (x.keterangan ? " (" + x.keterangan + ")" : "");
+    el.appendChild(s);
+  });
+  const top = document.getElementById("topbar-emerg-text");
+  if (top) top.textContent = "Darurat: " + d.items.map(x => x.nomor).join(" · ");
+}).catch(() => {});
+
+
 function renderForecast(data) {
   const gridBanjir = document.getElementById("today-grid-banjir");
   const gridLongsor = document.getElementById("today-grid-longsor");
@@ -851,10 +1368,36 @@ function renderForecast(data) {
   if (!data.items || !data.items.length) {
     status.textContent = "Prakiraan belum tersedia saat ini.";
     if (stripText) stripText.textContent = "Prakiraan BMKG belum tersedia saat ini.";
+    const omSt = document.getElementById("om-status");
+    if (omSt) omSt.textContent = "Data pembanding Open-Meteo belum tersedia saat ini.";
     return;
   }
   lastForecastData = data;
   status.textContent = "Diperbarui " + (data.generated_at_wita || "") + " · Sumber: BMKG";
+
+  // Catatan bila label BMKG menyebut hujan tetapi angka curah hujan tidak
+  // disediakan BMKG pada data ini (bukan 0 mm).
+  const noteEl = document.getElementById("today-note");
+  if (noteEl) {
+    const todayStr = wxNowWitaStr().slice(0, 10);
+    let rainLabelRegions = 0;
+    data.items.forEach(it => {
+      const hasRainLabel = (it.hourly || []).some(s =>
+        s.datetime && s.datetime.slice(0, 10) === todayStr && wxRainRank(s.weather_desc) >= 2);
+      if (hasRainLabel && (it.max_tp_today === null || it.max_tp_today === undefined)) {
+        rainLabelRegions++;
+      }
+    });
+    if (rainLabelRegions > 0) {
+      noteEl.hidden = false;
+      noteEl.textContent = "Catatan: BMKG memprakirakan hujan (label kondisi) di " + rainLabelRegions
+        + " wilayah hari ini, tetapi angka curah hujan (mm) tidak disediakan BMKG pada data ini — bukan 0 mm. "
+        + "Risiko di atas dibaca dari label kondisi BMKG; angka mm pembanding berasal dari Open-Meteo di kartu Pembanding di bawah.";
+    } else {
+      noteEl.hidden = true;
+      noteEl.textContent = "";
+    }
+  }
 
   let topRisk = "Rendah";
   let maxRainAll = null;
@@ -875,24 +1418,79 @@ function renderForecast(data) {
   });
   if (stripText) {
     stripText.innerHTML = "";
-    const lbl = document.createElement("span");
-    lbl.textContent = "Risiko hujan tertinggi hari ini:";
-    const b = document.createElement("span");
-    b.className = "badge " + (topRisk === "Tinggi" ? "b-tinggi" : topRisk === "Sedang" ? "b-sedang" : "b-rendah");
-    b.textContent = topRisk;
-    const stats = document.createElement("span");
-    stats.textContent = "Hujan maks. " + (maxRainAll === null ? "—" : maxRainAll + " mm")
-      + " · Angin maks. " + (maxWindAll === null ? "—" : maxWindAll + " km/j");
-    stripText.append(lbl, b, stats);
+    const summary = composeWxSummary(data, wxNowWitaStr());
+    if (summary) {
+      const main = document.createElement("div");
+      main.className = "wx-summary";
+      main.textContent = summary;
+      const sub = document.createElement("div");
+      sub.className = "wx-sub";
+      const lbl = document.createElement("span");
+      lbl.textContent = "Ringkasan umum " + ((REGION && REGION.kab_short) || "daerah") + " dari prakiraan BMKG per kelurahan · Risiko hujan tertinggi hari ini:";
+      const b = document.createElement("span");
+      b.className = "badge " + (topRisk === "Tinggi" ? "b-tinggi" : topRisk === "Sedang" ? "b-sedang" : "b-rendah");
+      b.textContent = topRisk;
+      const stats = document.createElement("span");
+      const omPop = omMaxPopRemaining(data, wxNowWitaStr());
+      stats.textContent = (maxRainAll === null ? "Curah hujan BMKG tidak tersedia" : "Hujan maks. BMKG " + maxRainAll + " mm")
+        + " · Angin maks. " + (maxWindAll === null ? "—" : maxWindAll + " km/j")
+        + (omPop === null ? "" : " · Open-Meteo: peluang hujan maks. " + omPop + "% hari ini");
+      sub.append(lbl, b, stats);
+      stripText.append(main, sub);
+    } else {
+      // Cache BMKG belum mencakup hari ini: jangan tampilkan ringkasan basi.
+      stripText.textContent = "Ringkasan cuaca sedang diperbarui dari BMKG…";
+      scheduleWxRetry();
+    }
   }
+  renderAiAnalysis(data);
+  renderOpenMeteo(data);
   renderForecastHourlyList();
 }
-fetch("/api/forecast").then(r => r.json()).then(renderForecast)
+let lastForecastFetchAt = 0;
+let lastForecastHour = -1;
+let forecastInFlight = false;
+function refreshForecast() {
+  if (forecastInFlight) return Promise.resolve();
+  forecastInFlight = true;
+  lastForecastFetchAt = Date.now();
+  lastForecastHour = new Date().getHours();
+  return fetch("/api/forecast").then(r => r.json()).then(renderForecast).finally(() => {
+    forecastInFlight = false;
+  });
+}
+refreshForecast()
   .catch(() => {
     document.getElementById("today-status").textContent = "Gagal memuat prakiraan BMKG.";
     const st = document.getElementById("peta-weather-text");
     if (st) st.textContent = "Gagal memuat ringkasan BMKG.";
+    const omSt = document.getElementById("om-status");
+    if (omSt) omSt.textContent = "Data pembanding Open-Meteo belum tersedia saat ini.";
+    const aiJudul = document.getElementById("ai-judul");
+    if (aiJudul) aiJudul.textContent = "Analisa cuaca belum tersedia saat ini.";
   });
+
+
+// Sinkron otomatis dengan jam ponsel: muat ulang prakiraan saat aplikasi
+// dibuka kembali / jam berganti / tiap 5 menit selama tampil.
+// Ini hanya mengambil data dari server aplikasi (cache BMKG/Open-Meteo);
+// analisa AI di server hanya dibuat ulang bila tingkat risiko berubah,
+// jadi tidak boros token.
+function maybeRefreshForecast() {
+  const now = Date.now();
+  const hourChanged = new Date().getHours() !== lastForecastHour;
+  if (hourChanged || now - lastForecastFetchAt > 5 * 60 * 1000) {
+    refreshForecast().catch(() => {});
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") maybeRefreshForecast();
+});
+window.addEventListener("pageshow", maybeRefreshForecast);
+window.addEventListener("focus", maybeRefreshForecast);
+setInterval(() => {
+  if (document.visibilityState === "visible") maybeRefreshForecast();
+}, 60 * 1000);
 
 // --- Laporan warga ---
 let allReports = [];
@@ -1086,7 +1684,7 @@ function renderReports() {
     div.appendChild(voteBar);
 
     // Tautan permanen & Bagikan ke WhatsApp
-    const permalink = window.location.origin + "/?laporan=" + rep.id + "#laporan-" + rep.id;
+    const permalink = window.location.origin + (window.BASE_PATH || "") + "/?laporan=" + rep.id + "#laporan-" + rep.id;
     const shareText = "[" + catLabel + "] " + rep.point_name + " — Kondisi: " + rep.level_label
       + (rep.note ? " (" + rep.note.slice(0, 100) + ")" : "")
       + "\nCek & bantu konfirmasi Benar/Salah: " + permalink;
@@ -1404,15 +2002,36 @@ sel.addEventListener("change", () => {
 
 pickMapBtn.addEventListener("click", () => enterMapPinMode(false));
 
+async function getDevicePosition(opts) {
+  const capGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+  if (capGeo && typeof capGeo.getCurrentPosition === "function") {
+    try {
+      const perm = await capGeo.checkPermissions();
+      if (perm && perm.location !== "granted") {
+        await capGeo.requestPermissions();
+      }
+    } catch (e) {}
+    return capGeo.getCurrentPosition(opts || { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  }
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(Object.assign(new Error("unsupported"), { code: 0 }));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, opts || { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  });
+}
+
 gpsBtn.addEventListener("click", () => {
-  if (!navigator.geolocation) {
+  const hasCapGeo = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation);
+  if (!hasCapGeo && !navigator.geolocation) {
     setLocStatus("err", "Browser tidak mendukung GPS. Gunakan tombol Tandai di Peta atau pilih dari daftar.");
     return;
   }
   gpsBtn.disabled = true;
   gpsBtn.textContent = "Mencari lokasi GPS…";
   setLocStatus("busy", "Mengambil titik GPS dari perangkat Anda…");
-  navigator.geolocation.getCurrentPosition(
+  getDevicePosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }).then(
     pos => {
       gpsBtn.disabled = false;
       gpsBtn.textContent = "📍 Pakai Lokasi Saya (GPS)";
@@ -1420,7 +2039,7 @@ gpsBtn.addEventListener("click", () => {
       const lon = pos.coords.longitude;
       const acc = Math.round(pos.coords.accuracy || 0);
       if (lat < SINJAI_BBOX.lat_min || lat > SINJAI_BBOX.lat_max || lon < SINJAI_BBOX.lon_min || lon > SINJAI_BBOX.lon_max) {
-        setLocStatus("err", "Lokasi GPS terdeteksi di luar wilayah Kab. Sinjai. Gunakan tombol Tandai di Peta atau pilih titik terdekat.");
+        setLocStatus("err", "Lokasi GPS terdeteksi di luar wilayah " + ((REGION && REGION.kab_short) || "kabupaten") + ". Gunakan tombol Tandai di Peta atau pilih titik terdekat.");
         return;
       }
       sel.value = "custom";
@@ -1434,12 +2053,11 @@ gpsBtn.addEventListener("click", () => {
       gpsBtn.disabled = false;
       gpsBtn.textContent = "📍 Pakai Lokasi Saya (GPS)";
       let msgErr = "Gagal mengambil lokasi GPS.";
-      if (err.code === 1) msgErr = "Izin lokasi ditolak. Aktifkan izin lokasi di browser atau gunakan tombol Tandai di Peta.";
-      else if (err.code === 2) msgErr = "Sinyal GPS tidak tersedia. Gunakan tombol Tandai di Peta atau pilih dari daftar.";
-      else if (err.code === 3) msgErr = "Waktu pencarian GPS habis. Coba lagi atau gunakan tombol Tandai di Peta.";
+      if (err && err.code === 1) msgErr = "Izin lokasi ditolak. Aktifkan izin lokasi di perangkat atau gunakan tombol Tandai di Peta.";
+      else if (err && err.code === 2) msgErr = "Sinyal GPS tidak tersedia. Gunakan tombol Tandai di Peta atau pilih dari daftar.";
+      else if (err && err.code === 3) msgErr = "Waktu pencarian GPS habis. Coba lagi atau gunakan tombol Tandai di Peta.";
       setLocStatus("err", msgErr);
-    },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    }
   );
 });
 
@@ -1622,5 +2240,534 @@ document.getElementById("report-form").addEventListener("submit", async ev => {
   } finally { btn.disabled = false; }
 });
 </script>
+<script>
+// --- Layanan warga: cek lokasi, notifikasi push, asisten AI, evakuasi ---
+(function () {
+  "use strict";
+  const panels = {
+    "btn-cek-lokasi": document.getElementById("loc-panel"),
+    "btn-notifikasi": document.getElementById("push-panel"),
+    "btn-asisten": document.getElementById("ai-panel"),
+  };
+  Object.keys(panels).forEach(function (btnId) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      const panel = panels[btnId];
+      const willOpen = panel.hidden;
+      Object.values(panels).forEach(p => { p.hidden = true; });
+      Object.keys(panels).forEach(id => document.getElementById(id).classList.remove("active"));
+      if (willOpen) {
+        panel.hidden = false;
+        btn.classList.add("active");
+        if (btnId === "btn-notifikasi") refreshPushState();
+        if (btnId === "btn-asisten") document.getElementById("ai-input").focus();
+      }
+    });
+  });
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const r = 6371, rad = Math.PI / 180;
+    const dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+    const a = Math.sin(dp / 2) ** 2
+      + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dl / 2) ** 2;
+    return 2 * r * Math.asin(Math.sqrt(a));
+  }
+  function fmtKm(km) {
+    return km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1).replace(".", ",") + " km";
+  }
+
+  // --- Lapisan evakuasi (hanya titik resmi terverifikasi dari server) ---
+  let evacLayer = null, evacItems = null, evacNote = null;
+  async function loadEvacuation() {
+    if (evacItems !== null) return evacItems;
+    try {
+      const res = await fetch("/api/evakuasi");
+      const data = await res.json();
+      evacItems = data.items || [];
+      evacNote = data.note || null;
+    } catch (e) {
+      evacItems = [];
+      evacNote = "Data titik evakuasi belum dapat dimuat.";
+    }
+    const noteEl = document.getElementById("evac-note");
+    if (noteEl) {
+      noteEl.textContent = evacItems.length
+        ? evacItems.length + " titik evakuasi resmi tercatat."
+        : (evacNote || "");
+    }
+    return evacItems;
+  }
+  function drawEvacuation(show) {
+    if (!map || typeof L === "undefined") return;
+    if (!evacLayer) evacLayer = L.layerGroup();
+    evacLayer.clearLayers();
+    if (!show) { if (map.hasLayer(evacLayer)) map.removeLayer(evacLayer); return; }
+    (evacItems || []).forEach(function (ev) {
+      const icon = L.divIcon({
+        className: "", iconSize: [26, 26], iconAnchor: [13, 13],
+        html: '<div style="width:26px;height:26px;border-radius:50%;background:#2e7d32;'
+          + 'color:#fff;display:grid;place-items:center;border:2px solid #fff;'
+          + 'box-shadow:0 1px 4px rgba(0,0,0,.35);font-size:14px;line-height:1">⌂</div>',
+      });
+      const pop = document.createElement("div");
+      const t = document.createElement("b");
+      t.textContent = "Titik evakuasi: " + ev.name;
+      pop.append(t, document.createElement("br"));
+      const lines = [];
+      if (ev.kecamatan) lines.push("Kecamatan " + ev.kecamatan);
+      if (ev.capacity) lines.push("Kapasitas ±" + ev.capacity + " orang");
+      if (ev.facilities) lines.push("Fasilitas: " + ev.facilities);
+      if (ev.source) lines.push("Sumber: " + ev.source);
+      if (ev.notes) lines.push(ev.notes);
+      lines.forEach(function (ln, i) {
+        if (i) pop.append(document.createElement("br"));
+        pop.append(document.createTextNode(ln));
+      });
+      L.marker([ev.lat, ev.lon], { icon: icon }).addTo(evacLayer).bindPopup(pop);
+    });
+    evacLayer.addTo(map);
+  }
+  const evacToggle = document.getElementById("evac-toggle");
+  if (evacToggle) {
+    loadEvacuation();
+    evacToggle.addEventListener("change", async function () {
+      await loadEvacuation();
+      drawEvacuation(evacToggle.checked);
+      if (evacToggle.checked && evacItems.length === 0) {
+        const noteEl = document.getElementById("evac-note");
+        if (noteEl && evacNote) noteEl.textContent = evacNote;
+      }
+    });
+  }
+
+  // --- Cek lokasi saya (opt-in, tidak disimpan di server) ---
+  let myMarker = null;
+  const locRun = document.getElementById("loc-run");
+  const locResult = document.getElementById("loc-result");
+  if (locRun) locRun.addEventListener("click", function () {
+    const hasCapGeo = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation);
+    if (!hasCapGeo && (!window.isSecureContext || !navigator.geolocation)) {
+      locResult.textContent = "Lokasi otomatis butuh tautan https dan izin lokasi. "
+        + "Buka aplikasi lewat tautan https, atau lihat titik rawan terdekat secara manual di peta.";
+      return;
+    }
+    locRun.disabled = true;
+    locResult.textContent = "Mencari lokasi Anda…";
+    getDevicePosition({ enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }).then(async function (pos) {
+      locRun.disabled = false;
+      const lat = pos.coords.latitude, lon = pos.coords.longitude;
+      const sorted = POINTS.map(p => ({ p: p, d: haversineKm(lat, lon, p.lat, p.lon) }))
+        .sort((a, b) => a.d - b.d);
+      const nearest = sorted[0];
+      const wilayah = sorted.find(x => x.p.adm4);
+      const items = (lastForecastData && lastForecastData.items) || [];
+      const fc = wilayah ? items.find(it => it.adm4 === wilayah.p.adm4) : null;
+      await loadEvacuation();
+      const evSorted = (evacItems || []).map(ev => ({ ev: ev, d: haversineKm(lat, lon, ev.lat, ev.lon) }))
+        .sort((a, b) => a.d - b.d);
+      locResult.innerHTML = "";
+      const mk = function (text) {
+        const p = document.createElement("p");
+        p.style.margin = "0 0 6px";
+        p.textContent = text;
+        locResult.appendChild(p);
+      };
+      mk("Titik rawan terdekat: " + nearest.p.name + " (" + nearest.p.kecamatan + "), "
+        + fmtKm(nearest.d) + " dari Anda. Risiko struktural: " + nearest.p.risk + ".");
+      if (wilayah) {
+        mk("Wilayah prakiraan terdekat: " + wilayah.p.name + " (" + fmtKm(wilayah.d) + ")"
+          + (fc && fc.risk_today ? " — risiko hujan hari ini: " + fc.risk_today + " (BMKG)." : "."));
+      }
+      if (evSorted.length) {
+        mk("Titik evakuasi resmi terdekat: " + evSorted[0].ev.name + ", "
+          + fmtKm(evSorted[0].d) + " dari Anda. Aktifkan lapisan Evakuasi di peta untuk melihatnya.");
+        if (evacToggle && !evacToggle.checked) { evacToggle.checked = true; drawEvacuation(true); }
+      } else {
+        const emergLbl = (document.getElementById("topbar-emerg-text") && document.getElementById("topbar-emerg-text").textContent) || "Darurat: 113 · 119";
+        mk("Titik evakuasi resmi dari BPBD belum masuk ke aplikasi, jadi belum ada "
+          + "tujuan evakuasi yang bisa ditunjuk dengan aman. Bila air naik, menjauhlah "
+          + "dari bantaran sungai menuju tempat lebih tinggi dan ikuti arahan aparat. "
+          + emergLbl + ".");
+      }
+      if (map && typeof L !== "undefined") {
+        if (myMarker) map.removeLayer(myMarker);
+        myMarker = L.circleMarker([lat, lon], {
+          radius: 8, color: "#0b3d66", weight: 3, fillColor: "#42a5f5", fillOpacity: 0.9,
+        }).addTo(map).bindPopup("Posisi Anda").openPopup();
+        switchTab("peta", { scrollTop: false });
+        setTimeout(function () {
+          map.invalidateSize(true);
+          map.setView([lat, lon], Math.max(map.getZoom(), 13));
+          document.getElementById("map-card").scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 120);
+      }
+    }, function () {
+      locRun.disabled = false;
+      locResult.textContent = "Lokasi tidak terbaca atau izin ditolak. Anda tetap bisa "
+        + "melihat titik rawan dan risiko per wilayah di peta dan tab Cuaca.";
+    });
+  });
+
+  // --- Notifikasi Web Push & Capacitor FCM opt-in per wilayah ---
+  const pushStatus = document.getElementById("push-status");
+  const pushEnable = document.getElementById("push-enable");
+  const pushDisable = document.getElementById("push-disable");
+  const wilayahBox = document.getElementById("push-wilayah");
+  const BMKG_WILAYAH = POINTS.filter(p => p.adm4);
+  const capPush = (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function"
+    && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins
+    && window.Capacitor.Plugins.PushNotifications) ? window.Capacitor.Plugins.PushNotifications : null;
+  const pushToast = document.getElementById("push-toast");
+  const pushToastText = document.getElementById("push-toast-text");
+  const pushToastOpen = document.getElementById("push-toast-open");
+  let pushToastUrl = null;
+  function navigateFromNotification(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return;
+    try {
+      const u = new URL(rawUrl, window.location.origin);
+      const repId = u.searchParams.get("laporan");
+      if (repId && /^\d+$/.test(repId)) {
+        switchTab("laporan", { scrollTop: false, updateHash: false });
+        loadReports();
+        return;
+      }
+      if (u.hash && u.hash.length > 1) {
+        const sec = u.hash.slice(1).split("-")[0];
+        if (document.querySelector('#mainNav button[data-sec="' + sec + '"]')) {
+          switchTab(sec, { scrollTop: true, updateHash: true });
+          return;
+        }
+      }
+    } catch (e) {}
+    refreshForecast().catch(() => {});
+  }
+  if (pushToastOpen) {
+    pushToastOpen.addEventListener("click", () => {
+      if (pushToast) pushToast.hidden = true;
+      navigateFromNotification(pushToastUrl);
+    });
+  }
+
+  let savedWilayah = [];
+  try { savedWilayah = JSON.parse(localStorage.getItem("sb-push-wilayah") || "[]"); } catch (e) {}
+  BMKG_WILAYAH.forEach(function (p) {
+    const label = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.value = p.adm4; cb.className = "push-wilayah-cb";
+    cb.checked = savedWilayah.includes(p.adm4);
+    label.append(cb, document.createTextNode(p.name));
+    wilayahBox.appendChild(label);
+  });
+  function selectedWilayah() {
+    return Array.from(wilayahBox.querySelectorAll(".push-wilayah-cb:checked"))
+      .map(cb => cb.value);
+  }
+  const swUrl = (window.BASE_PATH || "") + "/sw.js";
+  const swScope = (window.BASE_PATH || "") + "/";
+  function pushSupported() {
+    return window.isSecureContext && "serviceWorker" in navigator
+      && "PushManager" in window && "Notification" in window;
+  }
+  async function currentSubscription() {
+    if (!pushSupported()) return null;
+    const reg = await navigator.serviceWorker.getRegistration(swScope);
+    if (!reg) return null;
+    return reg.pushManager.getSubscription();
+  }
+
+  let fcmListenersReady = false;
+  let pendingFcmAction = null;
+  async function registerFcmTokenOnServer(token, wilayah, silent) {
+    const res = await fetchWithCsrf("/api/push/fcm/register", () => ({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+      body: JSON.stringify({ token: token, wilayah: wilayah, platform: "android", silent: !!silent }),
+    }));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "server menolak registrasi");
+    try {
+      localStorage.setItem("sb-fcm-token", token);
+      localStorage.setItem("sb-push-wilayah", JSON.stringify(wilayah));
+    } catch (e) {}
+  }
+  function ensureCapFcmListeners() {
+    if (!capPush || fcmListenersReady) return;
+    fcmListenersReady = true;
+    capPush.addListener("registration", async function (ev) {
+      const token = ev && ev.value;
+      if (!token) return;
+      const action = pendingFcmAction;
+      pendingFcmAction = null;
+      const w = (action && action.wilayah) || savedWilayah;
+      if (!w || !w.length) return;
+      try {
+        await registerFcmTokenOnServer(token, w, action ? action.silent : true);
+        if (action && action.resolve) action.resolve(token);
+      } catch (err) {
+        if (action && action.reject) action.reject(err);
+      }
+    });
+    capPush.addListener("registrationError", function (err) {
+      const action = pendingFcmAction;
+      pendingFcmAction = null;
+      if (action && action.reject) {
+        action.reject(new Error((err && err.error) || "gagal daftar FCM"));
+      }
+    });
+    capPush.addListener("pushNotificationReceived", function (notif) {
+      const title = (notif && notif.title) || (REGION && REGION.app_name) || "Siaga Banjir";
+      const body = (notif && notif.body) || "";
+      const url = (notif && notif.data && notif.data.url) || null;
+      if (pushToast && pushToastText) {
+        pushToastText.textContent = title + (body ? " — " + body : "");
+        pushToastUrl = url;
+        pushToast.hidden = false;
+      }
+      refreshForecast().catch(() => {});
+      loadReports();
+    });
+    capPush.addListener("pushNotificationActionPerformed", function (ev) {
+      const data = ev && ev.notification && ev.notification.data;
+      if (data && data.url) navigateFromNotification(data.url);
+    });
+  }
+  if (capPush) {
+    ensureCapFcmListeners();
+    if (savedWilayah.length) {
+      capPush.checkPermissions().then(function (perm) {
+        if (perm && perm.receive === "granted") {
+          pendingFcmAction = { wilayah: savedWilayah, silent: true };
+          capPush.register().catch(() => {});
+        }
+      }).catch(() => {});
+    }
+  }
+
+  async function refreshPushState() {
+    if (capPush) {
+      const perm = await capPush.checkPermissions().catch(() => ({ receive: "prompt" }));
+      const storedTok = localStorage.getItem("sb-fcm-token");
+      if (perm.receive === "denied") {
+        pushStatus.textContent = "Izin notifikasi APK dimatikan di pengaturan Android. Aktifkan izin notifikasi untuk aplikasi ini.";
+      }
+      if (storedTok && savedWilayah.length && perm.receive === "granted") {
+        pushStatus.textContent = "Notifikasi APK aktif di perangkat ini. Ubah wilayah lalu tekan Perbarui, atau matikan kapan saja.";
+        pushEnable.textContent = "Perbarui Wilayah";
+        pushDisable.hidden = false;
+      } else {
+        if (perm.receive !== "denied") pushStatus.textContent = "";
+        pushEnable.textContent = "Aktifkan Notifikasi";
+        pushDisable.hidden = true;
+      }
+      return;
+    }
+    if (!pushSupported()) {
+      pushStatus.textContent = "Perangkat/browser ini belum mendukung notifikasi web. "
+        + "Di iPhone, tambahkan aplikasi ke Layar Utama dulu (Bagikan → Tambah ke Layar Utama), "
+        + "lalu buka dari ikon itu. Selama belum bisa, pantau banner dan Analisa Cuaca di atas.";
+      pushEnable.disabled = true;
+      return;
+    }
+    if (Notification.permission === "denied") {
+      pushStatus.textContent = "Izin notifikasi diblokir di browser ini. Aktifkan kembali "
+        + "lewat pengaturan situs di browser, lalu coba lagi.";
+    }
+    const sub = await currentSubscription().catch(() => null);
+    if (sub) {
+      pushStatus.textContent = "Notifikasi aktif di perangkat ini. Ubah pilihan wilayah "
+        + "lalu tekan Perbarui, atau matikan kapan saja.";
+      pushEnable.textContent = "Perbarui Wilayah";
+      pushDisable.hidden = false;
+    } else {
+      if (Notification.permission !== "denied") pushStatus.textContent = "";
+      pushEnable.textContent = "Aktifkan Notifikasi";
+      pushDisable.hidden = true;
+    }
+  }
+  function urlB64ToUint8(base64) {
+    const padding = "=".repeat((4 - base64.length % 4) % 4);
+    const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  if (pushEnable) pushEnable.addEventListener("click", async function () {
+    const wilayah = selectedWilayah();
+    if (!wilayah.length) {
+      pushStatus.textContent = "Pilih minimal satu wilayah yang ingin dipantau.";
+      return;
+    }
+    pushEnable.disabled = true;
+    pushStatus.textContent = "Mengaktifkan notifikasi…";
+    try {
+      if (capPush) {
+        ensureCapFcmListeners();
+        let perm = await capPush.checkPermissions();
+        if (perm.receive !== "granted") {
+          perm = await capPush.requestPermissions();
+        }
+        if (perm.receive !== "granted") {
+          pushStatus.textContent = "Izin notifikasi Android belum diberikan. Anda tetap bisa memantau aplikasi langsung.";
+          return;
+        }
+        const storedTok = localStorage.getItem("sb-fcm-token");
+        await new Promise(function (resolve, reject) {
+          const timer = setTimeout(() => reject(new Error("waktu pendaftaran habis")), 12000);
+          pendingFcmAction = {
+            wilayah: wilayah,
+            silent: false,
+            resolve: function (t) { clearTimeout(timer); resolve(t); },
+            reject: function (e) { clearTimeout(timer); reject(e); },
+          };
+          capPush.register().catch(function (err) {
+            clearTimeout(timer);
+            pendingFcmAction = null;
+            if (storedTok) {
+              registerFcmTokenOnServer(storedTok, wilayah, false).then(resolve, reject);
+            } else {
+              reject(err);
+            }
+          });
+        });
+        savedWilayah = wilayah;
+        pushStatus.textContent = "Notifikasi APK aktif. Anda akan diberitahu saat risiko naik, ada laporan terverifikasi, atau pengumuman darurat.";
+        pushEnable.textContent = "Perbarui Wilayah";
+        pushDisable.hidden = false;
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        pushStatus.textContent = "Izin notifikasi tidak diberikan, jadi notifikasi "
+          + "belum aktif. Anda tetap bisa memantau aplikasi ini langsung.";
+        return;
+      }
+      const reg = await navigator.serviceWorker.register(swUrl, { scope: swScope });
+      await navigator.serviceWorker.ready;
+      const keyRes = await fetch("/api/push/vapid-public-key");
+      if (!keyRes.ok) throw new Error("kunci server");
+      const keyData = await keyRes.json();
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8(keyData.public_key),
+        });
+      }
+      const res = await fetchWithCsrf("/api/push/subscribe", () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ subscription: sub.toJSON(), wilayah: wilayah }),
+      }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "server menolak langganan");
+      try { localStorage.setItem("sb-push-wilayah", JSON.stringify(wilayah)); } catch (e) {}
+      pushStatus.textContent = "Notifikasi aktif. Pemberitahuan konfirmasi dikirim ke "
+        + "perangkat ini; sesudah itu Anda hanya diberitahu bila risiko wilayah "
+        + "pilihan naik atau ada laporan terverifikasi.";
+      pushEnable.textContent = "Perbarui Wilayah";
+      pushDisable.hidden = false;
+    } catch (err) {
+      pushStatus.textContent = "Notifikasi belum berhasil diaktifkan (" + err.message
+        + "). Coba lagi; bila tetap gagal, pantau banner dan Analisa Cuaca di atas.";
+    } finally {
+      pushEnable.disabled = false;
+    }
+  });
+  if (pushDisable) pushDisable.addEventListener("click", async function () {
+    pushDisable.disabled = true;
+    try {
+      if (capPush) {
+        const tok = localStorage.getItem("sb-fcm-token");
+        if (tok) {
+          await fetchWithCsrf("/api/push/fcm/unregister", () => ({
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+            body: JSON.stringify({ token: tok }),
+          })).catch(() => {});
+          localStorage.removeItem("sb-fcm-token");
+        }
+        pushStatus.textContent = "Notifikasi APK dimatikan di perangkat ini.";
+        pushEnable.textContent = "Aktifkan Notifikasi";
+        pushDisable.hidden = true;
+        return;
+      }
+      const sub = await currentSubscription();
+      if (sub) {
+        await fetchWithCsrf("/api/push/unsubscribe", () => ({
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+          body: JSON.stringify({ endpoint: sub.endpoint }),
+        })).catch(() => {});
+        await sub.unsubscribe().catch(() => {});
+      }
+      pushStatus.textContent = "Notifikasi dimatikan di perangkat ini.";
+      pushEnable.textContent = "Aktifkan Notifikasi";
+      pushDisable.hidden = true;
+    } finally {
+      pushDisable.disabled = false;
+    }
+  });
+
+  // --- Asisten AI tanya-jawab ---
+  const aiLog = document.getElementById("ai-log");
+  const aiInput = document.getElementById("ai-input");
+  const aiSend = document.getElementById("ai-send");
+  function aiAddMsg(text, cls, srcLabel) {
+    const div = document.createElement("div");
+    div.className = "ai-msg " + cls;
+    div.textContent = text;
+    if (srcLabel) {
+      const s = document.createElement("span");
+      s.className = "ai-msg-src";
+      s.textContent = srcLabel;
+      div.appendChild(s);
+    }
+    aiLog.appendChild(div);
+    div.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return div;
+  }
+  async function askAssistant(question) {
+    const q = (question || "").trim();
+    if (!q || aiSend.disabled) return;
+    aiAddMsg(q, "ai-msg-user");
+    aiInput.value = "";
+    aiSend.disabled = true;
+    const waiting = aiAddMsg("Asisten sedang membaca data…", "ai-msg-bot");
+    try {
+      const res = await fetchWithCsrf("/api/asisten", () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ pertanyaan: q }),
+      }));
+      const data = await res.json().catch(() => ({}));
+      waiting.remove();
+      if (!res.ok) {
+        aiAddMsg(data.error || "Asisten belum bisa menjawab saat ini. Coba lagi nanti.",
+                 "ai-msg-bot");
+      } else {
+        aiAddMsg(data.jawaban || "Tidak ada jawaban.", "ai-msg-bot",
+          data.source === "ai"
+            ? "Jawaban AI dari data aplikasi · peringatan resmi tetap BMKG/BPBD"
+            : "Jawaban otomatis dari data aplikasi (AI tidak terjangkau) · peringatan resmi tetap BMKG/BPBD");
+      }
+    } catch (e) {
+      waiting.remove();
+      aiAddMsg("Koneksi ke asisten gagal. Periksa jaringan lalu coba lagi.", "ai-msg-bot");
+    } finally {
+      aiSend.disabled = false;
+      aiInput.focus();
+    }
+  }
+  if (aiSend) aiSend.addEventListener("click", () => askAssistant(aiInput.value));
+  if (aiInput) aiInput.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { ev.preventDefault(); askAssistant(aiInput.value); }
+  });
+  document.querySelectorAll(".ai-chip").forEach(function (chip) {
+    chip.addEventListener("click", () => askAssistant(chip.dataset.q));
+  });
+})();
+</script>
 </body>
+
 </html>

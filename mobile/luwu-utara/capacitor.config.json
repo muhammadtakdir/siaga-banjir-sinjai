@@ -1,0 +1,15 @@
+{
+  "appId": "id.luwuutara.siagabanjir",
+  "appName": "Siaga Banjir Luwu Utara",
+  "webDir": "www",
+  "server": {
+    "url": "https://testingserver.tail5343f3.ts.net/luwu-utara/",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

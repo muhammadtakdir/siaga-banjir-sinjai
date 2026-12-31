@@ -1,0 +1,224 @@
+{
+  "slug": "luwu-utara",
+  "app_name": "Siaga Banjir Luwu Utara",
+  "short_name": "Siaga Banjir",
+  "region_name": "Luwu Utara",
+  "kabupaten_label": "Kabupaten Luwu Utara",
+  "kab_short": "Kab. Luwu Utara",
+  "base_path": "/luwu-utara",
+  "default_port": 8008,
+  "openmeteo_ua": "SiagaBanjirLuwuUtara/1.0",
+  "map_center": [
+    -2.56,
+    120.32
+  ],
+  "map_zoom": 10,
+  "bbox": {
+    "lat_min": -3.1,
+    "lat_max": -1.9,
+    "lon_min": 119.6,
+    "lon_max": 120.9
+  },
+  "points": [
+    {
+      "id": "kappuna",
+      "name": "Kel. Kappuna",
+      "kecamatan": "Masamba",
+      "lat": -2.5393070144,
+      "lon": 120.3026933732,
+      "risk": "TINGGI",
+      "adm4": "73.22.03.1001",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Pusat Kecamatan Masamba, ibu kota kabupaten; kawasan terdampak banjir bandang 2020 dan luapan Sungai Masamba."
+    },
+    {
+      "id": "baliase",
+      "name": "Kel. Baliase",
+      "kecamatan": "Masamba",
+      "lat": -2.5457629822,
+      "lon": 120.3523079695,
+      "risk": "TINGGI",
+      "adm4": "73.22.03.1003",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Di aliran Sungai Baliase, salah satu sungai pemicu banjir Luwu Utara (BPBD, Mei 2026)."
+    },
+    {
+      "id": "laba",
+      "name": "Desa Laba",
+      "kecamatan": "Masamba",
+      "lat": -2.5773661944,
+      "lon": 120.3190195308,
+      "risk": "TINGGI",
+      "adm4": "73.22.03.2016",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Sungai Masamba meluap 28 Des 2026, jalan poros Laba–Malangke terendam selutut, rumah warga kemasukan air; juga terdampak banjir bandang 2020."
+    },
+    {
+      "id": "tolada",
+      "name": "Desa Tolada",
+      "kecamatan": "Malangke",
+      "lat": -2.7215231854,
+      "lon": 120.4160703513,
+      "risk": "TINGGI",
+      "adm4": "73.22.01.2004",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Malangke rawan banjir luapan Sungai Masamba & Baliase (Bupati Luwu Utara, 30 Des 2026); terdampak banjir Mei 2026."
+    },
+    {
+      "id": "waelawi",
+      "name": "Desa Waelawi",
+      "kecamatan": "Malangke Barat",
+      "lat": -2.8629764372,
+      "lon": 120.3320304149,
+      "risk": "TINGGI",
+      "adm4": "73.22.08.2007",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Terdampak banjir Mei 2026 (BPBD Luwu Utara: 7 kecamatan, 29 desa)."
+    },
+    {
+      "id": "beringin-jaya",
+      "name": "Desa Beringin Jaya",
+      "kecamatan": "Baebunta Selatan",
+      "lat": -2.7070826245,
+      "lon": 120.2695259176,
+      "risk": "TINGGI",
+      "adm4": "73.22.14.2003",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Terdampak banjir Mei 2026 (BPBD Luwu Utara)."
+    },
+    {
+      "id": "bungadidi",
+      "name": "Desa Bungadidi",
+      "kecamatan": "Tana Lili",
+      "lat": -2.6171550374,
+      "lon": 120.6263041695,
+      "risk": "TINGGI",
+      "adm4": "73.22.12.2002",
+      "kind": "kelurahan",
+      "hazard_group": "banjir",
+      "evidence": "Di aliran Sungai Bungadidi, salah satu sungai pemicu banjir Luwu Utara (BPBD, Mei 2026)."
+    },
+    {
+      "id": "poros-laba-malangke",
+      "name": "Jl. Poros Laba–Malangke",
+      "kecamatan": "Masamba",
+      "lat": -2.585,
+      "lon": 120.33,
+      "risk": "Langganan genangan",
+      "adm4": null,
+      "kind": "jalan",
+      "approx": true,
+      "hazard_group": "banjir",
+      "evidence": "Terendam selutut saat Sungai Masamba meluap 28 Des 2026. Titik perkiraan."
+    },
+    {
+      "id": "tanggul-mario",
+      "name": "Tanggul Mario–Putemata",
+      "kecamatan": "Malangke",
+      "lat": -2.74,
+      "lon": 120.4,
+      "risk": "Tanggul jebol Des 2026",
+      "adm4": null,
+      "kind": "jalan",
+      "approx": true,
+      "hazard_group": "banjir",
+      "evidence": "Tanggul jebol di Desa Mario berbatasan Putemata, sekitar 400 m dari Sungai Masamba, 29 Des 2026. Titik perkiraan."
+    },
+    {
+      "id": "seko",
+      "name": "Kec. Seko (Padang Balua)",
+      "kecamatan": "Seko",
+      "lat": -2.2715505263,
+      "lon": 119.8790187635,
+      "risk": "Rawan longsor & banjir bandang",
+      "adm4": "73.22.07.2004",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Wilayah pegunungan hulu; rawan longsor dan banjir bandang. Titik wakil: Desa Padang Balua."
+    },
+    {
+      "id": "rampi",
+      "name": "Kec. Rampi (Leboni)",
+      "kecamatan": "Rampi",
+      "lat": -2.1459208829,
+      "lon": 120.4058674486,
+      "risk": "Rawan longsor & banjir bandang",
+      "adm4": "73.22.09.2003",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Wilayah pegunungan hulu Sungai Rongkong; rawan longsor. Titik wakil: Desa Leboni."
+    },
+    {
+      "id": "rongkong",
+      "name": "Kec. Rongkong (Limbong)",
+      "kecamatan": "Rongkong",
+      "lat": -2.497611093,
+      "lon": 119.8555252043,
+      "risk": "Rawan longsor",
+      "adm4": "73.22.05.2007",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Hulu Sungai Rongkong/Benuang; hujan hulu memicu luapan di hilir. Titik wakil: Desa Limbong."
+    },
+    {
+      "id": "sabbang",
+      "name": "Kec. Sabbang (Sabbang)",
+      "kecamatan": "Sabbang",
+      "lat": -2.6147188796,
+      "lon": 120.2494492033,
+      "risk": "Rawan longsor & banjir",
+      "adm4": "73.22.04.2002",
+      "kind": "kecamatan",
+      "hazard_group": "longsor",
+      "evidence": "Wilayah perbukitan tepi Sungai Rongkong; terdampak banjir bandang 2020. Titik wakil: Desa Sabbang."
+    }
+  ],
+  "timeline": [
+    {
+      "date": "13 Juli 2020",
+      "text": "Banjir bandang Masamba: Sungai Masamba, Rongkong, dan Baliase meluap membawa lumpur dan kayu; Masamba, Sabbang, dan Baebunta terdampak berat."
+    },
+    {
+      "date": "13–16 Mei 2026",
+      "text": "Banjir 7 kecamatan, 29 desa, 12.307 jiwa terdampak (BPBD Luwu Utara); lima sungai meluap: Rongkong, Masamba, Baliase, Kanjiro, Bungadidi; status tanggap darurat 18 Mei–16 Juni 2026."
+    },
+    {
+      "date": "28 Des 2026",
+      "text": "Sungai Masamba meluap malam hari; jalan poros Laba–Malangke terendam selutut, rumah di Desa Laba kemasukan air."
+    },
+    {
+      "date": "29 Des 2026",
+      "text": "Tanggul jebol di Desa Mario berbatasan Putemata (Malangke), sekitar 400 m dari Sungai Masamba; air menggenangi jalan tani dan lahan."
+    }
+  ],
+  "rivers": [
+    {
+      "name": "Sungai Masamba",
+      "text": "Meluap berulang kali merendam Masamba dan Malangke (banjir bandang 2020, Mei 2026, 28–29 Des 2026); pendangkalan dan sedimentasi memperparah."
+    },
+    {
+      "name": "Sungai Baliase",
+      "text": "Salah satu dari lima sungai pemicu banjir Mei 2026 (BPBD Luwu Utara); mengancam Masamba dan Malangke."
+    },
+    {
+      "name": "Sungai Rongkong (Benuang)",
+      "text": "Berhulu di pegunungan Rongkong–Rampi; hujan lebat di hulu menaikkan debit dan meluap di hilir (2020, Mei 2026)."
+    },
+    {
+      "name": "Sungai Kanjiro & Bungadidi",
+      "text": "Ikut meluap pada banjir Mei 2026 (BPBD Luwu Utara), berdampak antara lain di Tana Lili dan sekitarnya."
+    }
+  ],
+  "banjir_heading": "7 Desa/Kelurahan Risiko Banjir Tinggi",
+  "longsor_heading": "4 Wilayah Rawan Longsor & Banjir Bandang (Hulu)",
+  "longsor_desc": "Masing-masing titik desa/kelurahan (Padang Balua, Leboni, Limbong, Sabbang) mewakili prakiraan cuaca kecamatan tersebut. Hujan lebat di pegunungan hulu (Seko, Rampi, Rongkong) meningkatkan risiko tanah longsor dan banjir bandang ke wilayah hilir.",
+  "emerg_note": "Dalam keadaan darurat, hubungi nomor di atas.",
+  "ai_placeholder": "Tulis pertanyaan, mis. apakah Kappuna berisiko hari ini?",
+  "footer_source": "Data titik awal disusun 31 Des 2026 dari riwayat banjir BPBD Luwu Utara (Mei 2026), banjir bandang Masamba 2020, dan luapan Sungai Masamba 28–29 Des 2026; kode wilayah dan koordinat titik terverifikasi dari API BMKG. Titik rawan masih menunggu validasi BPBD Luwu Utara. Prakiraan dari BMKG. Laporan warga diverifikasi manual antar warga dan admin."
+}
