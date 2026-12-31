@@ -45,27 +45,39 @@ jobs:
           cache-dependency-path: mobile/${{ matrix.region }}/package-lock.json
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK platforms & build-tools
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMGR" ]; then
+            SDKMGR=$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n1)
+          fi
+          echo "Using sdkmanager: $SDKMGR"
+          set +o pipefail
+          yes | "$SDKMGR" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
           COMPILE_SDK=$(grep -E 'compileSdkVersion\s*=' "mobile/${{ matrix.region }}/android/variables.gradle" | grep -oE '[0-9]+' | head -n1)
           COMPILE_SDK=${COMPILE_SDK:-36}
-          sdkmanager "platform-tools" "platforms;android-${COMPILE_SDK}" || sdkmanager "platform-tools" "platforms;android-36"
-          BT=$(sdkmanager --list | grep -oE "build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+" | sort -V | tail -n1)
-          if [ -z "$BT" ]; then
-            BT=$(sdkmanager --list | grep -oE "build-tools;[0-9]+\.[0-9]+\.[0-9]+" | sort -V | tail -n1)
+          if ! "$SDKMGR" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-${COMPILE_SDK}"; then
+            echo "::warning::platforms;android-${COMPILE_SDK} tidak tersedia, fallback ke android-36"
+            "$SDKMGR" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-36"
           fi
-          echo "Installing $BT"
-          sdkmanager "$BT"
+          BT=$("$SDKMGR" --sdk_root="$SDK_ROOT" --list | grep -oE "build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+" | sort -V | tail -n1 || true)
+          if [ -z "$BT" ]; then
+            BT=$("$SDKMGR" --sdk_root="$SDK_ROOT" --list | grep -oE "build-tools;[0-9]+\.[0-9]+\.[0-9]+" | sort -V | tail -n1 || true)
+          fi
+          if [ -n "$BT" ]; then
+            echo "Installing $BT"
+            "$SDKMGR" --sdk_root="$SDK_ROOT" "$BT"
+          fi
 
       - name: Restore google-services.json from Secret
         shell: bash
